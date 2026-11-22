@@ -12,6 +12,7 @@ from .edfa import EDFA, EDFAOutput
 from .fiber_span import FiberSpan, FiberSpanOutput
 from .chromatic_dispersion import ChromaticDispersion
 from .cd_compensator import CDCompensator
+from .matched_filter import MatchedFilter
 from .iq_modulator import IQModulator
 from .coherent_frontend import CoherentFrontend
 from .receiver_noise import ReceiverNoise, ReceiverNoiseStatistics
@@ -22,4 +23,4 @@ from .symbol_sampler import SymbolSampler
 from .amplitude_normalizer import AmplitudeNormalizer
 from .qam_demapper import QAMDemapper
 
-__all__ = ["BitGenerator", "QAMMapper", "PulseShaper", "DigitalScaler", "Predistorter", "DAC", "RFDriver", "Laser", "EDFA", "EDFAOutput", "FiberSpan", "FiberSpanOutput", "ChromaticDispersion", "CDCompensator", "IQModulator", "CoherentFrontend", "ReceiverNoise", "ReceiverNoiseStatistics", "TIA", "ElectricalLowPassFilter", "OpticalFilter", "OpticalFilterOutput", "SymbolSampler", "AmplitudeNormalizer", "QAMDemapper"]
+__all__ = ["BitGenerator", "QAMMapper", "PulseShaper", "DigitalScaler", "Predistorter", "DAC", "RFDriver", "Laser", "EDFA", "EDFAOutput", "FiberSpan", "FiberSpanOutput", "ChromaticDispersion", "CDCompensator", "MatchedFilter", "IQModulator", "CoherentFrontend", "ReceiverNoise", "ReceiverNoiseStatistics", "TIA", "ElectricalLowPassFilter", "OpticalFilter", "OpticalFilterOutput", "SymbolSampler", "AmplitudeNormalizer", "QAMDemapper"]
