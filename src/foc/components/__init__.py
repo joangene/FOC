@@ -10,6 +10,7 @@ from .rf_driver import RFDriver
 from .laser import Laser
 from .edfa import EDFA, EDFAOutput
 from .fiber_span import FiberSpan, FiberSpanOutput
+from .chromatic_dispersion import ChromaticDispersion
 from .iq_modulator import IQModulator
 from .coherent_frontend import CoherentFrontend
 from .receiver_noise import ReceiverNoise, ReceiverNoiseStatistics
@@ -20,4 +21,4 @@ from .symbol_sampler import SymbolSampler
 from .amplitude_normalizer import AmplitudeNormalizer
 from .qam_demapper import QAMDemapper
 
-__all__ = ["BitGenerator", "QAMMapper", "PulseShaper", "DigitalScaler", "Predistorter", "DAC", "RFDriver", "Laser", "EDFA", "EDFAOutput", "FiberSpan", "FiberSpanOutput", "IQModulator", "CoherentFrontend", "ReceiverNoise", "ReceiverNoiseStatistics", "TIA", "ElectricalLowPassFilter", "OpticalFilter", "OpticalFilterOutput", "SymbolSampler", "AmplitudeNormalizer", "QAMDemapper"]
+__all__ = ["BitGenerator", "QAMMapper", "PulseShaper", "DigitalScaler", "Predistorter", "DAC", "RFDriver", "Laser", "EDFA", "EDFAOutput", "FiberSpan", "FiberSpanOutput", "ChromaticDispersion", "IQModulator", "CoherentFrontend", "ReceiverNoise", "ReceiverNoiseStatistics", "TIA", "ElectricalLowPassFilter", "OpticalFilter", "OpticalFilterOutput", "SymbolSampler", "AmplitudeNormalizer", "QAMDemapper"]
