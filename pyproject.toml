@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "foc-simulator"
+version = "2026.11.15.2100"
+description = "Academic fiber-optic communications simulator"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{name = "FOC Simulator contributors"}]
+dependencies = ["numpy>=1.23"]
+
+[project.optional-dependencies]
+notebooks = ["matplotlib>=3.5", "jupyterlab>=3", "ipykernel>=6", "nbformat>=5", "nbclient>=0.7"]
+dev = ["pytest>=7"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["foc*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

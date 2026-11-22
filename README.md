@@ -1,0 +1,356 @@
+# FOC Simulator
+
+**FOC — Fiber-Optic Communications Simulator**, a reusable Python library for educational and scientific studies of optical-communication systems.
+
+Current distribution: **FOC_261115_2100**. The simple receiver includes an ideal coherent front end, **optional Gaussian shot and thermal noise**, memoryless TIAs, **optional electrical low-pass filters** before the I/Q ADCs, a known-timing SymbolSampler, a known-gain AmplitudeNormalizer and a hard-decision Gray QAMDemapper. It can select one optical WDM channel using the LO and electrical filtering. The independent **BERAnalyzer** instrument offers ideal analytical AWGN BER, measured-analytical BER, conditional Gaussian semi-analytical BER and Monte Carlo error counting. System-level notebooks study **physical BER versus LO power** and **electrical LPF bandwidth (ISI/noise tradeoff)**. The transmitter models remain unchanged.
+
+**Previously added:** `ElectricalLowPassFilter` offers an optional **fourth-order Bessel response** with its actual analog phase and group delay, in addition to the original rectangular zero-phase response (still the default). Its [expanded component notebook](notebooks/components/electrical_low_pass_filter.ipynb) compares magnitude, phase, step responses, noise bandwidth and QAM sampling-time alignment. See the [Bessel release notes](docs/release_notes_bessel4.md). The previous release's [QAM-alphabet De Bruijn generators](docs/release_notes_qam_debruijn.md) remain available.
+
+**Instructor guide for OFT:** The [six-figure EDFA/ASE session notebook](notebooks/examples/edfa_ase_session_instructor.ipynb) combines single-EDFA noise regimes, optical/electrical filter optimization from QPSK through 256-QAM, and a 12-span amplified-link BER experiment. The [teacher notes](docs/oft_edfa_ase_instructor_guide.md) describe reproducibility, estimator assumptions and physical limitations. All six figures are embedded and exported in `reference_figures/`.
+
+**New in this distribution:** `OpticalFilter` models rectangular, Gaussian and super-Gaussian **optical** bandpasses. Its `SpectralOpticalNoise` output retains *frequency-shaped* ASE over the entire physical noise band, so the coherent `NoiseBudgetAnalyzer` can distinguish LO–ASE beat noise from broadband ASE-related shot noise. The [optical filter component notebook](notebooks/components/optical_filter.ipynb) validates the physics. The [filter optimization example](notebooks/examples/optical_filter_tradeoffs.ipynb) compares optical/electrical bandwidth, QPSK–256-QAM, deterministic EVM, BER and cascaded ROADM narrowing. See the [model and limitations](docs/optical_filter.md) and [release notes](docs/release_notes_261115_optical_filter.md).
+
+**Previous link milestone:** `FiberSpan` introduces passive fiber attenuation for scalar and Jones optical fields while applying the corresponding power loss to statistical ASE. `AmplifiedLink` composes multiple fiber/EDFA stages, reports per-stage signal power and conventional OSNR, and supports both sampled and statistical ASE. Try the [FiberSpan notebook](notebooks/components/fiber_span.ipynb) and the [amplified optical link example](notebooks/examples/amplified_optical_link.ipynb). See the [model and limitations](docs/amplified_link.md) and [release notes](docs/release_notes_261115_link.md).
+
+## Quick start for students
+
+**Requirements:** Python 3.10 or newer, VS Code (recommended) with the Python and Jupyter extensions, and internet access for the first installation. FOC installs NumPy, Matplotlib, JupyterLab and the other notebook dependencies automatically with the command below.
+
+### Step 1 — Install FOC
+
+1. Extract the provided FOC ZIP file to a folder of your choice.
+2. Open the extracted **FOC folder** in VS Code (`File > Open Folder`). You should see `pyproject.toml` and this `README.md` at its root.
+3. Open a terminal (`Terminal > New Terminal`). Make sure the terminal is in that same folder.
+4. Run **this command**:
+
+   ```bash
+   python -m pip install -e ".[notebooks,dev]"
+   ```
+
+   On Windows, if the `python` command is unavailable, try `py -m pip install -e ".[notebooks,dev]"` instead.
+
+**What does `-e` mean?** It installs FOC in *editable* mode. When you change a Python file in `src/foc/`, you do not need to reinstall FOC. You may still need to restart the Jupyter kernel to load the modified code.
+
+### Step 2 — Check the installation
+
+Run:
+
+```bash
+python -c "import foc; print(foc.__file__)"
+```
+
+The command should print the location of FOC's Python package, without errors. You can optionally verify the original simulator with its tests:
+
+```bash
+python -m pytest -q
+```
+
+### Step 3 — Open and execute a notebook
+
+1. Open [notebooks/00_foundations.ipynb](notebooks/00_foundations.ipynb).
+2. Use **Select Kernel** (top-right of the notebook) to select **the same Python environment** where you installed FOC.
+3. Click **Run All**, or run the cells one by one.
+4. Next, explore the [transmitter](notebooks/systems/transmitter.ipynb), [coherent receiver](notebooks/systems/coherent_receiver.ipynb), or the full [notebook index](notebooks/README.md).
+
+### Step 4 — Work from your own folder
+
+**Your experiments do not have to live inside the FOC folder.** Once installed, FOC is importable from any notebook or Python script using the same Python environment:
+
+```python
+from foc import SimulationGrid, Transmitter, OSA
+```
+
+We recommend keeping your own notebooks, generated figures, and results in a **separate folder**. There is no need to copy `src/foc/` or modify `sys.path`.
+
+### If something does not work
+
+- **`ModuleNotFoundError: No module named 'foc'`:** FOC was not installed in the Python environment selected by your notebook. Check **Select Kernel**, then rerun the installation command in the correct environment.
+- **Missing `matplotlib`, `ipykernel`, or another notebook dependency:** rerun `python -m pip install -e ".[notebooks,dev]"` in the FOC root folder and select that environment.
+- **Notebook works in FOC but not in your assignment folder:** the two notebooks probably use different Python kernels. Use the same environment in both.
+- **Changes to a component do not appear:** restart the Jupyter kernel and rerun the cells.
+
+You only need to install the package once per Python environment. You do **not** need to rerun the installation every time you open VS Code.
+
+## First optical transmitter simulation
+
+```python
+from foc import SimulationGrid, Transmitter, BitGenerator, OSA
+
+grid = SimulationGrid(fs=256e9, N=8192)
+tx = Transmitter(grid, M=16, symbol_rate=32e9,
+                 bit_generator=BitGenerator(seed=2026))
+optical = tx.transmit()
+
+osa = OSA(rbw=1e9, center=0, span=200e9)
+spectrum = osa.measure(optical)
+spectrum.plot()
+```
+
+Inspect intermediate stages with `tx.transmit(return_trace=True)` or directly connect individual components for custom experiments.
+
+## Analog coherent reception (first receiver component)
+
+```python
+from foc import Laser, CoherentFrontend
+
+lo = Laser(power_dbm=10).emit(grid)
+i_rx, q_rx = CoherentFrontend(responsivity=0.8).detect(optical, lo)
+# i_rx and q_rx: ElectricalSignal(unit="A")
+```
+
+This first component implements an ideal 90° hybrid and balanced detection. The notebook [CoherentFrontend](notebooks/components/coherent_frontend.ipynb) explains the physics, LO power and phase, frequency-offset beating, I/Q eyes and constellations. The TIA and ADC are independent downstream electrical components; analog noise and receiver DSP are outside the scope of these functional blocks.
+
+## Ideal transimpedance amplifier (second receiver component)
+
+```python
+from foc import TIA
+v_i, v_q = TIA(transimpedance_ohm=500).amplify(i_rx), TIA(transimpedance_ohm=500).amplify(q_rx)
+# v_i and v_q: ElectricalSignal(unit="V")
+```
+
+The [TIA notebook](notebooks/components/tia.ipynb) validates the analog current-to-voltage conversion and shows the I/Q voltage eyes and constellation. It deliberately adds no saturation, bandwidth limitation or noise.
+
+## Analog-to-digital conversion (third receiver component)
+
+```python
+from foc import ADC
+
+adc = ADC(resolution_bits=8, full_scale_voltage=0.7)
+digital_i, digital_q = adc.convert(v_i), adc.convert(v_q)
+codes_i = adc.encode(v_i)  # Unsigned integer codes for finite B
+```
+
+The [ADC notebook](notebooks/components/adc.ipynb) documents the finite-resolution transfer characteristic, quantization error, clipping, I/Q eyes and voltage-domain constellations. ADC outputs are voltage-equivalent digital samples on the existing grid. At this stage `grid.fs` is also the ADC sampling rate; no independent hardware ADC sample clock or resampling is implemented.
+
+## Optional electrical low-pass filtering before the ADC
+
+```python
+from foc import ElectricalLowPassFilter
+
+lpf = ElectricalLowPassFilter(cutoff_frequency_hz=28e9)  # original rectangular default
+bessel_lpf = ElectricalLowPassFilter(cutoff_frequency_hz=28e9, response="bessel4")
+filtered_i, filtered_q = lpf.filter(v_i), lpf.filter(v_q)
+digital_i, digital_q = ADC().convert(filtered_i), ADC().convert(filtered_q)
+```
+
+The [ElectricalLowPassFilter notebook](notebooks/components/electrical_low_pass_filter.ipynb) shows the ideal zero-phase brick-wall model **and** the fourth-order Bessel model, comparing frequency-response phase and magnitude, step ringing, noise bandwidth and QAM EVM. Both accept physical voltages, retain the input grid and have unit DC gain. The Bessel phase response introduces a **real group delay**; symbol-sampling instants are **not** automatically shifted to compensate it. The frequency-domain implementation applies circular convolution to the periodic frame (steady-state extension), not a physical zero-initial-condition analog transient. It cannot undo aliasing from an insufficiently fast numerical sampling grid.
+
+For the composed receiver, supply `lpf_i=ElectricalLowPassFilter(...)` and
+`lpf_q=ElectricalLowPassFilter(...)` to `CoherentReceiver`. Both default to
+`None`, so pre-existing receiver simulations follow their original path.
+
+## Optional shot and thermal receiver noise
+
+```python
+from foc import ReceiverNoise, CoherentReceiver
+
+noise = ReceiverNoise(
+    shot_noise=True,
+    thermal_noise_density_a_per_sqrt_hz=20e-12,
+    seed=2026,
+)
+rx = CoherentReceiver(M=16, symbol_rate=32e9, receiver_noise=noise)
+```
+
+Shot and thermal-noise currents are added to both I/Q balanced photocurrents
+**before the TIA and electrical LPF**. The `generate()` method draws
+independent I/Q waveforms; `statistics()` predicts noise PSD and variance
+without random draws,
+including LPF noise-bandwidth effects. The noise is Gaussian and white within
+the sampled numerical band. Input-referred thermal noise is specified in
+A/√Hz; it is **not** calculated from the TIA transimpedance. The default
+`receiver_noise=None` preserves previous noiseless results.
+
+See the [ReceiverNoise notebook](notebooks/components/receiver_noise.ipynb) for
+the physical equations and three visual comparisons of simulated and
+analytical noise. Optical ASE is now modeled separately by `EDFA` and
+`OpticalNoise`, while non-Gaussian photon counting remains for later versions. BER estimation is now available as a separate instrument.
+
+## BER estimation: ideal analytical, measured analytical, semi-analytical and Monte Carlo
+
+```python
+from foc import BERAnalyzer
+
+ber = BERAnalyzer(M=16, symbol_rate=32e9)
+reference = ber.estimate("analytical", esn0_db=15).ber
+# Given normalized received symbols and their transmitted Gray bits:
+# measured_ber = ber.estimate("analytical_measured", received=symbols,
+#                             transmitted_bits=tx_bits).ber
+# observed = ber.estimate("monte_carlo", received=symbols,
+#                         transmitted_bits=tx_bits)
+```
+
+`BERAnalyzer` does not alter the receive chain, recover a carrier or estimate
+an SNR. Its four methods are deliberately distinct:
+
+- **Analytical:** exact uncoded Gray square-QAM BER for *ideal equiprobable*
+  symbols and circular Gaussian AWGN, using electrical $E_s/N_0$ in dB.
+- **Measured analytical:** estimates separate I/Q means and variances for
+  each **transmitted QAM symbol class** from the noisy received decisions,
+  then integrates Gaussian probability over the fixed Gray decision cells.
+  Deterministic shifts and extra spread are included in the fitted statistics,
+  but non-Gaussian ISI mixtures can make low-BER predictions inaccurate.
+  Requires at least two received occurrences of every transmitted class.
+- **Semi-analytical:** integrates Gaussian decision probabilities about the
+  supplied *noiseless, possibly distorted* normalized symbols, using known
+  I/Q noise variances **at each symbol decision instant**.
+- **Monte Carlo:** demaps actual noisy normalized symbols and counts errors
+  against the transmitted Gray bits. Zero observed errors are not proof of
+  zero BER.
+
+The public name `analytical_measured` deliberately does not encode a specific
+probability law; its `distribution` argument currently supports only
+`"gaussian"` and explicitly rejects future alternatives such as `"chi2"`.
+Noise variances for the semi-analytical method must already include any LPF
+and sampling effects. In particular, fractional sample-time interpolation
+changes variance through correlations: this release does **not** infer it
+automatically from the unfiltered shot/thermal PSD. See the
+[BERAnalyzer notebook](notebooks/instruments/ber_analyzer.ipynb) for the
+equations, plotted comparisons and a four-estimator ISI experiment with
+precomputed outputs.
+
+## Known-timing symbol sampling (receiver DSP)
+
+```python
+from foc import SymbolSampler, ConstellationAnalyzer
+
+sampler = SymbolSampler(symbol_rate=32e9, sampling_phase=0.0)
+received = sampler.sample(digital_i, digital_q)
+# received.samples: symbol-spaced complex physical voltage values
+# received.times_s: timing reference [s]; received.unit == "V"
+ConstellationAnalyzer().measure(received).plot()
+```
+
+The [SymbolSampler notebook](notebooks/components/symbol_sampler.ipynb) documents the
+ideal known-timing model, sampling-phase errors, voltage-domain constellations,
+ADC resolution, and fractional numerical samples per symbol. Its output is a
+`SampledSymbols` object, **not** a decided QAM word stream. No matched filter,
+clock estimation, carrier recovery or demapper is included. Input I/Q units
+are preserved and the receiver never uses transmitted bits for correction.
+
+## Amplitude normalization, QAM demapping and coherent reception
+
+`AmplitudeNormalizer().normalize(received, reference_gain=G)` converts
+measured symbol-spaced voltages (or currents) into normalized QAM coordinates.
+`G` is a **required, known, positive real amplitude gain** in physical
+units per unit-normalized QAM coordinate. It does not estimate gain or
+correct relative carrier phase. The known gain in the examples is
+0.6324555320 V/symbol: 0-dBm TX laser, 10-dBm LO, 500-ohm TIA,
+0.8-A/W responsivity, unit transmitter scaling and an ideal IQ modulator.
+This is not a universal default.
+
+`QAMDemapper(M, symbol_rate)` accepts only
+`SampledSymbols(unit="normalized")`. It makes independent I/Q
+nearest-neighbor decisions and returns Gray bits; no gain, phase or frequency
+adjustment is performed in this component.
+
+CoherentReceiver(M, symbol_rate).receive(signal, lo,
+reference_gain=..., return_trace=True) composes CoherentFrontend, independent
+I/Q TIAs, optional electrical filters, ADCs, SymbolSampler, AmplitudeNormalizer and QAMDemapper. The returned ReceptionTrace
+exposes the optical inputs, I/Q photocurrents and voltages, optional-filter outputs, ADC outputs,
+symbol-spaced voltage samples, normalized samples, decided symbols and recovered bits.
+
+See the executable notebooks:
+
+- [Known-amplitude normalization](notebooks/components/amplitude_normalizer.ipynb).
+- [QAM demapping and inverse Gray labels](notebooks/components/qam_demapper.ipynb).
+- [Integrated coherent receiver](notebooks/systems/coherent_receiver.ipynb).
+- [Analog coherent receiver study](notebooks/examples/analog_coherent_receiver.ipynb),
+  including LO power, LO phase, ADC resolution/clipping and sampling phase.
+- [WDM coherent channel selection](notebooks/examples/wdm_coherent_receiver.ipynb),
+  with 16-QAM/32-GBd and 64-QAM/40-GBd channels, two LO choices, electrical
+  spectra, before/after constellations, eyes and known-reference EVM.
+- [Physical receiver BER versus LO power](notebooks/examples/coherent_receiver_ber.ipynb):
+  complete noisy reception, shot/thermal noise crossover, LPF-induced distortion,
+  and analytical/semi-analytical/Monte Carlo BER comparison.
+- [Student practical](docs/analog_coherent_receiver_practical.md) — assignment
+  and physical checks without implementation code.
+
+The simple known-reference model assumes that the LO is **frequency- and
+phase-aligned with the selected channel**. Other WDM channels can produce
+out-of-band electrical beats, removed here by an ideal LPF. It deliberately omits carrier-frequency/phase and
+timing estimation, matched receive filtering and equalization.
+For a transmitted RRC waveform, a matched RRC receive filter is needed for
+the theoretical zero-ISI result.
+
+## Structure
+
+```text
+FOC/
+├── src/foc/
+│   ├── core/                 Numerical grid and signal classes
+│   ├── components/           Transmitter and receiver physical/DSP blocks
+│   ├── systems/              Composed systems (Transmitter, CoherentReceiver)
+│   └── instruments/          OSA, ConstellationAnalyzer, EyeDiagram, BERAnalyzer
+├── notebooks/
+│   ├── 00_foundations.ipynb
+│   ├── components/           One documentation notebook per component
+│   ├── systems/
+│   ├── instruments/
+│   └── examples/             Curated reusable simulator experiments
+├── tests/                    Physical contracts and regression tests
+├── docs/                     Architecture, conventions and reference
+└── pyproject.toml            Editable Python package configuration
+```
+
+**No top-level `figures/` directory.** Output data and figure exports belong in an external experiment/research folder. Explanatory plots are embedded in their notebooks; documentation-only assets may be added under `docs/assets/` later if needed.
+
+## Documentation and navigation
+
+- [Notebook index](notebooks/README.md) — direct correspondence to modules, with links.
+- [Architecture](docs/architecture.md) — physical processing chain, code layout, component/system/instrument separation.
+- [Signal conventions](docs/signals.md) — units, normalization, sampling, carrier reference, FFT.
+- [Detailed model reference](docs/reference.md) — preserved model-specific explanations from v14.
+
+FOC notebook Markdown uses `$...$` for inline formulas and `$$...$$` for display formulas (not the alternative `\(...\)` or `\[...\]` delimiters). This avoids VS Code rendering inconsistencies. An automated test checks this convention.
+
+Each physical block has a corresponding executable notebook with the **same basename**, e.g., `src/foc/components/iq_modulator.py` ⇔ `notebooks/components/iq_modulator.ipynb`. The `.py` file remains importable without Jupyter.
+
+## Migration note for v14 users
+
+- `from optical_simulator import ...` becomes `from foc import ...`.
+- The algorithms, numerical conventions, default model parameters and public class/method names remain the same.
+- `notebooks/NN_name.ipynb` have moved into the relevant category and lost their numerical prefix, except `00_foundations.ipynb`.
+- Install with `pip install -e .` once before importing FOC or running notebooks.
+
+## Scope
+
+Functional single-polarization coherent transmitters (including independent WDM
+channels), simple known-reference coherent receiver with optional electrical
+channel selection through hard QAM decisions, plus OSA, constellation,
+eye-diagram and Gaussian BER instruments. Fiber propagation, optical
+amplification, optical ASE, non-Gaussian receiver noise, matched filtering,
+synchronization and equalization DSP are
+**not yet implemented**. FOC does not provide a drag-and-drop block diagram
+interface.
+
+
+### New optional optical reference and Jones signal
+
+```python
+from foc import SimulationGrid, JonesOpticalSignal, Laser
+import numpy as np
+
+grid = SimulationGrid(64e9, 1024, optical_reference_frequency_hz=193.4e12)
+sp = Laser(power_dbm=0).emit(grid)
+dp = JonesOpticalSignal.from_single(sp)
+rotated = dp.transform([[1/np.sqrt(2), -1/np.sqrt(2)],
+                        [1/np.sqrt(2),  1/np.sqrt(2)]])
+assert np.isclose(rotated.average_power, sp.average_power)
+```
+
+This adds no DP receiver, ASE or PMD physics. All established SP APIs remain.
+See `docs/architecture.md` for the staged development plan.
+
+## Optical amplification and ASE
+
+The simulator includes a flat-gain `EDFA` with physical NF/ASE, compatible with both single- and dual-polarization fields. ASE can be transported as an `OpticalNoise` PSD or materialized as sampled complex Gaussian optical noise. Refer to [EDFA / ASE model](docs/edfa_ase.md), [EDFA component notebook](notebooks/components/edfa.ipynb), and [release notes](docs/release_notes_261115_edfa.md).
+
+
+## Coherent receiver noise budget — one EDFA
+
+The [NoiseBudgetAnalyzer notebook](notebooks/instruments/noise_budget.ipynb) compares the receiver's shot, thermal and LO–ASE contributions and shows explicitly that **optical OSNR is not electrical SNR**. It includes the shot-limited baseline without EDFA, a single-EDFA regime map, LO-power sensitivity and Monte Carlo validation. ASE shot power includes both physical polarizations and the entire ASE band; beat noise uses only the resolvable LO-copolarized band. The result reports **electrical waveform SNR** (not decision-time SNR or BER). See [model/limitations](docs/noise_budget.md).
+
+## Optical filtering and ASE-aware receiver study
+
+The component [OpticalFilter](notebooks/components/optical_filter.ipynb) and the end-to-end [QAM optical/electrical filtering example](notebooks/examples/optical_filter_tradeoffs.ipynb) are now available. The physically bandlimited ASE is **not flattened after filtering**: use the spectral representation to keep both the full optical power (ASE shot) and the in-band beat contribution. Read [implementation details](docs/optical_filter.md) for the limitations of the zero-phase model and for interpreting filtered OSNR.
