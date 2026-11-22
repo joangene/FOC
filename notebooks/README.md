@@ -42,6 +42,7 @@
 - [EyeDiagram](instruments/eye_diagram.ipynb)
 - [NoiseBudgetAnalyzer](instruments/noise_budget.ipynb) — coherent receiver OSNR vs SNR; LO/EDFA gain sweeps; thermal, shot and LO–ASE budgets; Monte Carlo validation (CW baseline before modulation/filter studies).
 - [BERAnalyzer](instruments/ber_analyzer.ipynb) — four BER estimators: ideal AWGN, measured analytical, per-symbol semi-analytical and Monte Carlo. Includes a four-method ISI figure with precomputed results.
+- [DecisionOptimizer](instruments/decision_optimizer.ipynb) — ideal sampling-phase and 16-QAM threshold optimization under ISI from electrical low-pass filtering.
 
 ## Examples
 
