@@ -17,6 +17,7 @@
 - [MatchedFilter](components/matched_filter.ipynb) — RRC matched filtering, noise bandwidth, timing and truncation
 - [CDCompensator](components/cd_compensator.ipynb) — Savory FIR, finite-tap response, EVM/BER and windowing
 - [FrequencyOffsetRecovery](components/frequency_offset_recovery.ipynb) — blind fourth-power FFT estimator, Tx–LO beat, frequency correction and aliasing
+- [CarrierPhaseRecovery](components/carrier_phase_recovery.ipynb) — QPSK Viterbi–Viterbi, square-QAM Blind Phase Search, laser phase noise, window tradeoffs and quadrant ambiguity
 - [DigitalScaler](components/digital_scaler.ipynb)
 - [Predistorter](components/predistorter.ipynb)
 - [DAC](components/dac.ipynb)
