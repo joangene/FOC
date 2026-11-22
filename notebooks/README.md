@@ -14,6 +14,8 @@
 - [AmplitudeNormalizer](components/amplitude_normalizer.ipynb) — positive real known-gain scaling
 - [QAMDemapper](components/qam_demapper.ipynb) — hard decisions and Gray bit recovery
 - [PulseShaper](components/pulse_shaper.ipynb)
+- [MatchedFilter](components/matched_filter.ipynb) — RRC matched filtering, noise bandwidth, timing and truncation
+- [CDCompensator](components/cd_compensator.ipynb) — Savory FIR, finite-tap response, EVM/BER and windowing
 - [DigitalScaler](components/digital_scaler.ipynb)
 - [Predistorter](components/predistorter.ipynb)
 - [DAC](components/dac.ipynb)
