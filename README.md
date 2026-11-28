@@ -2,7 +2,7 @@
 
 **FOC — Fiber-Optic Communications Simulator**, a reusable Python library for educational and scientific studies of optical-communication systems.
 
-**Project status (November 2026).** This repository is under active development. The `main` branch contains the original November 2026 baseline; `dsp-development` adds chromatic-dispersion propagation and FIR compensation, matched filtering, reference-aided decision optimization, frequency-offset recovery and carrier-phase recovery. The package metadata has not yet been updated to reflect a separate DSP release. A tagged, validated teaching version will be identified before classroom distribution.
+**Project status (November 2026).** FOC is an actively developed educational simulator. The `main` branch contains validated releases; `dsp-development` is used for ongoing work. The November 2026 DSP release adds chromatic-dispersion propagation and FIR compensation, matched filtering, reference-aided decision optimization, frequency-offset recovery and carrier-phase recovery. The release's package version is `2026.11.28.2018` (corresponding to the planned tag `FOC_261128_2018`). Notebooks intended for students should pin a tested release rather than install the development branch.
 
 **Core capabilities.** FOC provides modular transmitters, ideal coherent I/Q reception, optional Gaussian shot and thermal noise, electrical filtering, ADCs, known-timing symbol sampling, known-gain normalization, Gray QAM demapping, optical attenuation, EDFAs and ASE, optical filtering, amplified-link experiments and several BER estimators. Individual component notebooks and examples document assumptions and limitations.
 
