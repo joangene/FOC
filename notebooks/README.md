@@ -14,6 +14,10 @@
 - [AmplitudeNormalizer](components/amplitude_normalizer.ipynb) — positive real known-gain scaling
 - [QAMDemapper](components/qam_demapper.ipynb) — hard decisions and Gray bit recovery
 - [PulseShaper](components/pulse_shaper.ipynb)
+- [MatchedFilter](components/matched_filter.ipynb) — RRC matched filtering, noise bandwidth, timing and truncation
+- [CDCompensator](components/cd_compensator.ipynb) — Savory FIR, finite-tap response, EVM/BER and windowing
+- [FrequencyOffsetRecovery](components/frequency_offset_recovery.ipynb) — blind fourth-power FFT estimator, Tx–LO beat, frequency correction and aliasing
+- [CarrierPhaseRecovery](components/carrier_phase_recovery.ipynb) — QPSK Viterbi–Viterbi, square-QAM Blind Phase Search, laser phase noise, window tradeoffs and quadrant ambiguity
 - [DigitalScaler](components/digital_scaler.ipynb)
 - [Predistorter](components/predistorter.ipynb)
 - [DAC](components/dac.ipynb)
@@ -40,6 +44,7 @@
 - [EyeDiagram](instruments/eye_diagram.ipynb)
 - [NoiseBudgetAnalyzer](instruments/noise_budget.ipynb) — coherent receiver OSNR vs SNR; LO/EDFA gain sweeps; thermal, shot and LO–ASE budgets; Monte Carlo validation (CW baseline before modulation/filter studies).
 - [BERAnalyzer](instruments/ber_analyzer.ipynb) — four BER estimators: ideal AWGN, measured analytical, per-symbol semi-analytical and Monte Carlo. Includes a four-method ISI figure with precomputed results.
+- [DecisionOptimizer](instruments/decision_optimizer.ipynb) — ideal sampling-phase and 16-QAM threshold optimization under ISI from electrical low-pass filtering.
 
 ## Examples
 

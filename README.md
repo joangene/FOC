@@ -2,17 +2,21 @@
 
 **FOC — Fiber-Optic Communications Simulator**, a reusable Python library for educational and scientific studies of optical-communication systems.
 
-Current distribution: **FOC_261115_2100**. The simple receiver includes an ideal coherent front end, **optional Gaussian shot and thermal noise**, memoryless TIAs, **optional electrical low-pass filters** before the I/Q ADCs, a known-timing SymbolSampler, a known-gain AmplitudeNormalizer and a hard-decision Gray QAMDemapper. It can select one optical WDM channel using the LO and electrical filtering. The independent **BERAnalyzer** instrument offers ideal analytical AWGN BER, measured-analytical BER, conditional Gaussian semi-analytical BER and Monte Carlo error counting. System-level notebooks study **physical BER versus LO power** and **electrical LPF bandwidth (ISI/noise tradeoff)**. The transmitter models remain unchanged.
+**Project status (November 2026).** FOC is an actively developed educational simulator. The `main` branch contains validated releases; `dsp-development` is used for ongoing work. The November 2026 DSP release adds chromatic-dispersion propagation and FIR compensation, matched filtering, reference-aided decision optimization, frequency-offset recovery and carrier-phase recovery. The release's package version is `2026.11.28.2018` (corresponding to the planned tag `FOC_261128_2018`). Notebooks intended for students should pin a tested release rather than install the development branch.
 
-**Previously added:** `ElectricalLowPassFilter` offers an optional **fourth-order Bessel response** with its actual analog phase and group delay, in addition to the original rectangular zero-phase response (still the default). Its [expanded component notebook](notebooks/components/electrical_low_pass_filter.ipynb) compares magnitude, phase, step responses, noise bandwidth and QAM sampling-time alignment. See the [Bessel release notes](docs/release_notes_bessel4.md). The previous release's [QAM-alphabet De Bruijn generators](docs/release_notes_qam_debruijn.md) remain available.
+**Core capabilities.** FOC provides modular transmitters, ideal coherent I/Q reception, optional Gaussian shot and thermal noise, electrical filtering, ADCs, known-timing symbol sampling, known-gain normalization, Gray QAM demapping, optical attenuation, EDFAs and ASE, optical filtering, amplified-link experiments and several BER estimators. Individual component notebooks and examples document assumptions and limitations.
 
-**Instructor guide for OFT:** The [six-figure EDFA/ASE session notebook](notebooks/examples/edfa_ase_session_instructor.ipynb) combines single-EDFA noise regimes, optical/electrical filter optimization from QPSK through 256-QAM, and a 12-span amplified-link BER experiment. The [teacher notes](docs/oft_edfa_ase_instructor_guide.md) describe reproducibility, estimator assumptions and physical limitations. All six figures are embedded and exported in `reference_figures/`.
+**Electrical filtering:** `ElectricalLowPassFilter` offers an optional **fourth-order Bessel response** with its actual analog phase and group delay, in addition to the original rectangular zero-phase response (still the default). Its [expanded component notebook](notebooks/components/electrical_low_pass_filter.ipynb) compares magnitude, phase, step responses, noise bandwidth and QAM sampling-time alignment. See the [Bessel release notes](docs/release_notes_bessel4.md). The previous release's [QAM-alphabet De Bruijn generators](docs/release_notes_qam_debruijn.md) remain available.
 
-**New in this distribution:** `OpticalFilter` models rectangular, Gaussian and super-Gaussian **optical** bandpasses. Its `SpectralOpticalNoise` output retains *frequency-shaped* ASE over the entire physical noise band, so the coherent `NoiseBudgetAnalyzer` can distinguish LO–ASE beat noise from broadband ASE-related shot noise. The [optical filter component notebook](notebooks/components/optical_filter.ipynb) validates the physics. The [filter optimization example](notebooks/examples/optical_filter_tradeoffs.ipynb) compares optical/electrical bandwidth, QPSK–256-QAM, deterministic EVM, BER and cascaded ROADM narrowing. See the [model and limitations](docs/optical_filter.md) and [release notes](docs/release_notes_261115_optical_filter.md).
+**Instructor guide for OFT:** The [EDFA/ASE session notebook](notebooks/examples/edfa_ase_session_instructor.ipynb) combines single-EDFA noise regimes, optical/electrical filter optimization from QPSK through 256-QAM, and a 12-span amplified-link BER experiment. The [teacher notes](docs/oft_edfa_ase_instructor_guide.md) describe reproducibility, estimator assumptions and physical limitations. The notebook includes embedded figures; selected reference figures are exported in `reference_figures/`.
 
-**Previous link milestone:** `FiberSpan` introduces passive fiber attenuation for scalar and Jones optical fields while applying the corresponding power loss to statistical ASE. `AmplifiedLink` composes multiple fiber/EDFA stages, reports per-stage signal power and conventional OSNR, and supports both sampled and statistical ASE. Try the [FiberSpan notebook](notebooks/components/fiber_span.ipynb) and the [amplified optical link example](notebooks/examples/amplified_optical_link.ipynb). See the [model and limitations](docs/amplified_link.md) and [release notes](docs/release_notes_261115_link.md).
+**Optical filtering:** `OpticalFilter` models rectangular, Gaussian and super-Gaussian **optical** bandpasses. Its `SpectralOpticalNoise` output retains *frequency-shaped* ASE over the entire physical noise band, so the coherent `NoiseBudgetAnalyzer` can distinguish LO–ASE beat noise from broadband ASE-related shot noise. The [optical filter component notebook](notebooks/components/optical_filter.ipynb) validates the physics. The [filter optimization example](notebooks/examples/optical_filter_tradeoffs.ipynb) compares optical/electrical bandwidth, QPSK–256-QAM, deterministic EVM, BER and cascaded ROADM narrowing. See the [model and limitations](docs/optical_filter.md) and [release notes](docs/release_notes_261115_optical_filter.md).
+
+**Amplified links:** `FiberSpan` introduces passive fiber attenuation for scalar and Jones optical fields while applying the corresponding power loss to statistical ASE. `AmplifiedLink` composes multiple fiber/EDFA stages, reports per-stage signal power and conventional OSNR, and supports both sampled and statistical ASE. Try the [FiberSpan notebook](notebooks/components/fiber_span.ipynb) and the [amplified optical link example](notebooks/examples/amplified_optical_link.ipynb). See the [model and limitations](docs/amplified_link.md) and [release notes](docs/release_notes_261115_link.md).
 
 ## Quick start for students
+
+**Note:** The instructions below describe **local** installation from a downloaded copy of the repository. A one-cell Google Colab setup, pinned to a validated teaching version, is planned but has **not yet been tested or released**.
 
 **Requirements:** Python 3.10 or newer, VS Code (recommended) with the Python and Jupyter extensions, and internet access for the first installation. FOC installs NumPy, Matplotlib, JupyterLab and the other notebook dependencies automatically with the command below.
 
@@ -39,7 +43,7 @@ Run:
 python -c "import foc; print(foc.__file__)"
 ```
 
-The command should print the location of FOC's Python package, without errors. You can optionally verify the original simulator with its tests:
+The command should print the location of FOC's Python package, without errors. You can optionally run the repository tests:
 
 ```bash
 python -m pytest -q
@@ -163,8 +167,8 @@ A/√Hz; it is **not** calculated from the TIA transimpedance. The default
 
 See the [ReceiverNoise notebook](notebooks/components/receiver_noise.ipynb) for
 the physical equations and three visual comparisons of simulated and
-analytical noise. Optical ASE is now modeled separately by `EDFA` and
-`OpticalNoise`, while non-Gaussian photon counting remains for later versions. BER estimation is now available as a separate instrument.
+analytical noise. Optical ASE is modeled separately by `EDFA` and
+`OpticalNoise`; non-Gaussian photon counting is not included. BER estimation is now available as a separate instrument.
 
 ## BER estimation: ideal analytical, measured analytical, semi-analytical and Monte Carlo
 
@@ -266,12 +270,25 @@ See the executable notebooks:
 - [Student practical](docs/analog_coherent_receiver_practical.md) — assignment
   and physical checks without implementation code.
 
-The simple known-reference model assumes that the LO is **frequency- and
+The **simple composed receiver in this section** assumes that the LO is **frequency- and
 phase-aligned with the selected channel**. Other WDM channels can produce
-out-of-band electrical beats, removed here by an ideal LPF. It deliberately omits carrier-frequency/phase and
-timing estimation, matched receive filtering and equalization.
+out-of-band electrical beats, removed here by an ideal LPF. That composed receiver does not automatically apply the separate carrier-recovery,
+matched-filter or decision-optimization components available on `dsp-development`.
 For a transmitted RRC waveform, a matched RRC receive filter is needed for
 the theoretical zero-ISI result.
+
+## DSP components (development branch)
+
+The following modules have corresponding explanatory notebooks under `notebooks/components/`:
+
+- [ChromaticDispersion](notebooks/components/chromatic_dispersion.ipynb) — ideal linear chromatic-dispersion propagation.
+- [CDCompensator](notebooks/components/cd_compensator.ipynb) — finite FIR compensation with a selectable window; see Savory's 2008 FIR treatment.
+- [MatchedFilter](notebooks/components/matched_filter.ipynb) — receiver-side RRC filtering and its effect on ISI and noise.
+- [DecisionOptimizer](notebooks/components/decision_optimizer.ipynb) — ideal, reference-aided sampling/threshold optimization (not a blind receiver).
+- [FrequencyOffsetRecovery](notebooks/components/frequency_offset_recovery.ipynb) — blind fourth-power frequency-offset estimation and correction.
+- [CarrierPhaseRecovery](notebooks/components/carrier_phase_recovery.ipynb) — Viterbi–Viterbi for QPSK and Blind Phase Search for square QAM, including quadrant ambiguities and cycle slips.
+
+These models are intentionally modular. Exercises may combine them without implying that the assembled receiver includes a complete practical synchronization chain.
 
 ## Structure
 
@@ -313,16 +330,13 @@ Each physical block has a corresponding executable notebook with the **same base
 - `notebooks/NN_name.ipynb` have moved into the relevant category and lost their numerical prefix, except `00_foundations.ipynb`.
 - Install with `pip install -e .` once before importing FOC or running notebooks.
 
-## Scope
+## Scope and limitations
 
-Functional single-polarization coherent transmitters (including independent WDM
-channels), simple known-reference coherent receiver with optional electrical
-channel selection through hard QAM decisions, plus OSA, constellation,
-eye-diagram and Gaussian BER instruments. Fiber propagation, optical
-amplification, optical ASE, non-Gaussian receiver noise, matched filtering,
-synchronization and equalization DSP are
-**not yet implemented**. FOC does not provide a drag-and-drop block diagram
-interface.
+FOC is an **educational and research-oriented simulator**, not a validated commercial system-design tool. It supports single-polarization coherent signals and selected Jones-field operations, modular transmitter/receiver components, optical attenuation, chromatic dispersion, EDFA/ASE noise, electrical/optical filtering, Gaussian receiver noise, and several analytical and numerical BER estimators.
+
+On `dsp-development`, the available DSP includes chromatic-dispersion FIR compensation, RRC matched filtering, a **reference-aided ideal** decision optimizer, blind fourth-power frequency-offset estimation, QPSK Viterbi–Viterbi phase estimation and square-QAM Blind Phase Search. The latter do **not** resolve the global 90° phase ambiguity automatically; cycle slips are possible. The ideal decision optimizer is not a practical timing-recovery algorithm.
+
+The current component set does **not** provide a complete practical coherent-receiver DSP chain: in particular, automatic clock/timing recovery and adaptive 2×2 polarization MIMO/PMD equalization are outside the present implementation. Optical Kerr propagation and comprehensive nonlinear-system validation are likewise outside the scope of the documented examples. Physical and numerical assumptions vary by component; consult each notebook before interpreting results. There is no drag-and-drop block-diagram interface.
 
 
 ### New optional optical reference and Jones signal

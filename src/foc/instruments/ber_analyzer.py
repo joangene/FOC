@@ -115,7 +115,9 @@ class BERAnalyzer:
     Ideal analytical, measured analytical and semi-analytical integrations
     currently assume Gaussian statistics. Non-Gaussian laws raise, never
     silently approximate.
-    No decision-threshold optimization is done: decisions match QAMDemapper.
+    No decision-threshold optimization is done. Optional user-supplied decision
+    thresholds are supported in semi_analytical() and monte_carlo(); when
+    omitted, decisions match QAMDemapper.
     """
 
     def __init__(self, M: int, symbol_rate: float):
@@ -169,16 +171,39 @@ class BERAnalyzer:
             raise ValueError("Transmitted bit rate does not match the BERAnalyzer.")
         return transmitted_bits.bits.reshape(n, self.bits_per_symbol)
 
+    def _decision_boundaries(
+        self, name: str, thresholds: np.ndarray | None,
+    ) -> np.ndarray | None:
+        """Validate optional user-specified real-axis decision thresholds.
+
+        None retains exactly the existing nearest-neighbor slicer, including
+        its round-to-even handling of zero-noise midpoint ties.
+        """
+        if thresholds is None:
+            return None
+        raw = np.asarray(thresholds)
+        if raw.dtype.kind not in 'iuf' or raw.ndim != 1 or raw.size != self.L - 1:
+            raise ValueError(f"{name} must contain exactly {self.L - 1} real thresholds.")
+        inner = np.array(raw, dtype=float, copy=True)
+        if not np.all(np.isfinite(inner)) or not np.all(np.diff(inner) > 0):
+            raise ValueError(f"{name} must be finite and strictly increasing.")
+        return np.concatenate(([-np.inf], inner, [np.inf]))
+
     def _axis_expected_bit_errors(
         self, mean: np.ndarray, true_gray: np.ndarray, variance: np.ndarray,
+        boundaries: np.ndarray | None = None,
     ) -> float:
         """Expected Gray bit-error count over one axis of the input symbols."""
         result = 0.0
         zero = variance == 0
+        decision_boundaries = self.boundaries if boundaries is None else boundaries
         if np.any(zero):
-            index = np.rint(
-                (np.clip(mean[zero], -1, 1) + 1) * (self.L - 1) / 2
-            ).astype(np.int64)
+            if boundaries is None:
+                index = np.rint(
+                    (np.clip(mean[zero], -1, 1) + 1) * (self.L - 1) / 2
+                ).astype(np.int64)
+            else:
+                index = np.searchsorted(boundaries[1:-1], mean[zero], side="right")
             errors = np.bitwise_xor(true_gray[zero], self._gray_labels[index])
             for bit in range(self.bits_per_axis):
                 result += float(np.sum((errors >> bit) & 1))
@@ -196,7 +221,7 @@ class BERAnalyzer:
             if not np.any(weight):
                 continue
             probability = _normal_interval_probability(
-                mu, sigma, self.boundaries[dest], self.boundaries[dest + 1]
+                mu, sigma, decision_boundaries[dest], decision_boundaries[dest + 1]
             )
             result += float(np.sum(probability * weight))
         return result
@@ -274,12 +299,17 @@ class BERAnalyzer:
         self, *, noiseless: SampledSymbols, transmitted_bits: BitSignal,
         variance_i: float | np.ndarray, variance_q: float | np.ndarray,
         distribution: str = "gaussian",
+        thresholds_i: np.ndarray | None = None,
+        thresholds_q: np.ndarray | None = None,
     ) -> BERResult:
         """Gaussian BER conditional on every noiseless received symbol.
 
         The I/Q variance inputs are in SQUARED NORMALIZED SYMBOL UNITS at
         decision instants. They must already include receive filtering and
         sampling-interpolation covariance effects (not automatic here).
+        Optional thresholds_i/thresholds_q are ordered 1-D decision boundaries
+        in normalized units, of length sqrt(M)-1. None uses the fixed nominal
+        Gray-QAM thresholds, preserving the original API and semantics.
         """
         if distribution != "gaussian":
             raise NotImplementedError("Only Gaussian noise is implemented.")
@@ -287,12 +317,14 @@ class BERAnalyzer:
         n = len(words)
         vi = _variance_vector("variance_i", variance_i, n)
         vq = _variance_vector("variance_q", variance_q, n)
+        bi = self._decision_boundaries("thresholds_i", thresholds_i)
+        bq = self._decision_boundaries("thresholds_q", thresholds_q)
         shift = 1 << np.arange(self.bits_per_axis - 1, -1, -1)
         gray_i = words[:, :self.bits_per_axis].astype(np.int64) @ shift
         gray_q = words[:, self.bits_per_axis:].astype(np.int64) @ shift
         expected = (
-            self._axis_expected_bit_errors(noiseless.samples.real, gray_i, vi)
-            + self._axis_expected_bit_errors(noiseless.samples.imag, gray_q, vq)
+            self._axis_expected_bit_errors(noiseless.samples.real, gray_i, vi, bi)
+            + self._axis_expected_bit_errors(noiseless.samples.imag, gray_q, vq, bq)
         )
         return BERResult(
             float(expected / transmitted_bits.bits.size), "semi_analytical",
@@ -301,10 +333,33 @@ class BERAnalyzer:
 
     def monte_carlo(
         self, *, received: SampledSymbols, transmitted_bits: BitSignal,
+        thresholds_i: np.ndarray | None = None,
+        thresholds_q: np.ndarray | None = None,
     ) -> BERResult:
-        """Count actually incorrect Gray bits via the existing QAMDemapper."""
+        """Count actual Gray-bit errors, optionally with custom I/Q thresholds.
+
+        When omitted, thresholds use the existing QAMDemapper, which retains
+        its tie-breaking convention. With custom thresholds, an exact-tie
+        sample is assigned to the higher-index decision region.
+        """
         self._validated_reference(received, transmitted_bits)
-        bits_out = self.demapper.demap(received).bits
+        bi = self._decision_boundaries("thresholds_i", thresholds_i)
+        bq = self._decision_boundaries("thresholds_q", thresholds_q)
+        if bi is None and bq is None:
+            bits_out = self.demapper.demap(received).bits
+        else:
+            i_index, q_index = self.demapper._indices(received)
+            if bi is not None:
+                i_index = np.searchsorted(bi[1:-1], received.samples.real, side="right")
+            if bq is not None:
+                q_index = np.searchsorted(bq[1:-1], received.samples.imag, side="right")
+            i_gray = i_index ^ (i_index >> 1)
+            q_gray = q_index ^ (q_index >> 1)
+            shifts = np.arange(self.bits_per_axis - 1, -1, -1)
+            bits_out = np.concatenate((
+                ((i_gray[:, None] >> shifts) & 1).astype(np.uint8),
+                ((q_gray[:, None] >> shifts) & 1).astype(np.uint8),
+            ), axis=1).reshape(-1)
         errors = int(np.count_nonzero(bits_out != transmitted_bits.bits))
         n = int(transmitted_bits.bits.size)
         return BERResult(
