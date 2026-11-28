@@ -1,5 +1,7 @@
 # FOC Simulator
 
+**Copyright and license.** By Universitat Politècnica de Catalunya - BarcelonaTech (UPC), 2026. FOC is distributed under the [MIT License](LICENSE). The project is maintained for teaching and research; attribution of the rights holder is distinct from the authorship of individual contributors.
+
 **FOC — Fiber-Optic Communications Simulator**, a reusable Python library for educational and scientific studies of optical-communication systems.
 
 **Project status (November 2026).** FOC is an actively developed educational simulator. The `main` branch contains validated releases; `dsp-development` is used for ongoing work. The November 2026 DSP release adds chromatic-dispersion propagation and FIR compensation, matched filtering, reference-aided decision optimization, frequency-offset recovery and carrier-phase recovery. The release's package version is `2026.11.28.2018` (corresponding to the planned tag `FOC_261128_2018`). Notebooks intended for students should pin a tested release rather than install the development branch.
