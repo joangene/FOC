@@ -39,6 +39,8 @@
 
 ## Instruments
 
+- [GN model validation](instruments/gn_model_validation.ipynb) — initial single-span Manakov SSFM versus IGN, with and without pre-dispersion; NLI power sweep and numerical/statistical checks.
+
 - [OSA](instruments/osa.ipynb)
 - [ConstellationAnalyzer](instruments/constellation.ipynb)
 - [EyeDiagram](instruments/eye_diagram.ipynb)
