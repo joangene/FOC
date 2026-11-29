@@ -11,12 +11,12 @@ from .components import (BitGenerator, QAMMapper, PulseShaper, DigitalScaler,
 from .systems import Transmitter, TransmissionTrace, CoherentReceiver, ReceptionTrace, AmplifiedLink, AmplifiedLinkResult, LinkPoint
 from .instruments import (OSA, OpticalSpectrum, ConstellationAnalyzer,
                           ConstellationResult, EyeDiagram, EyeResult, IQEyeResult,
-                          BERAnalyzer, BERResult, DecisionOptimizer, DecisionOptimizationResult, NoiseBudgetAnalyzer, NoiseBudget, GNModel)
+                          BERAnalyzer, BERResult, DecisionOptimizer, DecisionOptimizationResult, NoiseBudgetAnalyzer, NoiseBudget, GNModel, GNLinkAnalyzer, GNLinkResult)
 
 __all__ = [
     "SimulationGrid", "BitSignal", "SymbolSignal", "ElectricalSignal", "OpticalSignal", "JonesOpticalSignal", "OpticalNoise", "SpectralOpticalNoise", "OpticalTransfer",
     "SampledSymbols", "BitGenerator", "QAMMapper", "PulseShaper", "DigitalScaler", "Predistorter",
     "DAC", "ADC", "RFDriver", "Laser", "EDFA", "EDFAOutput", "FiberSpan", "FiberSpanOutput", "ChromaticDispersion", "CDCompensator", "MatchedFilter", "FrequencyOffsetRecovery", "FrequencyOffsetResult", "CarrierPhaseRecovery", "CarrierPhaseResult", "IQModulator", "CoherentFrontend", "ReceiverNoise", "ReceiverNoiseStatistics", "TIA", "ElectricalLowPassFilter", "OpticalFilter", "OpticalFilterOutput", "SymbolSampler", "AmplitudeNormalizer", "QAMDemapper", "Transmitter", "TransmissionTrace", "CoherentReceiver", "ReceptionTrace", "AmplifiedLink", "AmplifiedLinkResult", "LinkPoint",
     "OSA", "OpticalSpectrum", "ConstellationAnalyzer", "ConstellationResult",
-    "EyeDiagram", "EyeResult", "IQEyeResult", "BERAnalyzer", "BERResult", "DecisionOptimizer", "DecisionOptimizationResult", "NoiseBudgetAnalyzer", "NoiseBudget", "GNModel",
+    "EyeDiagram", "EyeResult", "IQEyeResult", "BERAnalyzer", "BERResult", "DecisionOptimizer", "DecisionOptimizationResult", "NoiseBudgetAnalyzer", "NoiseBudget", "GNModel", "GNLinkAnalyzer", "GNLinkResult",
 ]
