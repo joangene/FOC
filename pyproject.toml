@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "foc-simulator"
-version = "2026.11.28.2018"
+version = "2026.11.29.2055"
 description = "Academic fiber-optic communications simulator"
 readme = "README.md"
 requires-python = ">=3.10"

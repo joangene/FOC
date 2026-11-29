@@ -4,11 +4,13 @@
 
 **FOC — Fiber-Optic Communications Simulator**, a reusable Python library for educational and scientific studies of optical-communication systems.
 
-**Project status (November 2026).** FOC is an actively developed educational simulator. The `main` branch contains validated releases; `dsp-development` is used for ongoing work. The November 2026 DSP release adds chromatic-dispersion propagation and FIR compensation, matched filtering, reference-aided decision optimization, frequency-offset recovery and carrier-phase recovery. The release's package version is `2026.11.28.2018` (corresponding to the planned tag `FOC_261128_2018`). Notebooks intended for students should pin a tested release rather than install the development branch.
+**Project status (November 2026).** FOC is an actively developed educational simulator. The `main` branch is the integration branch; published release tags provide reproducible snapshots. Package version `2026.11.29.2055` corresponds to the release identifier `FOC_261129_2055` and adds nonlinear fiber propagation and incoherent Gaussian Noise (IGN) analysis to the DSP capabilities of `FOC_261128_2018`: chromatic-dispersion propagation and FIR compensation, matched filtering, reference-aided decision optimization, frequency-offset recovery and carrier-phase recovery. Pin a published, tested release for reproducible notebooks rather than installing a moving development branch.
 
 **Core capabilities.** FOC provides modular transmitters, ideal coherent I/Q reception, optional Gaussian shot and thermal noise, electrical filtering, ADCs, known-timing symbol sampling, known-gain normalization, Gray QAM demapping, optical attenuation, EDFAs and ASE, optical filtering, amplified-link experiments and several BER estimators. Individual component notebooks and examples document assumptions and limitations.
 
-**Nonlinear fiber (development only):** `NonlinearFiber` implements fixed-step symmetric SSFM with loss, second-/third-order dispersion and Kerr: scalar NLSE for `OpticalSignal` and Manakov for `JonesOpticalSignal`. Transmitters and receivers remain single-polarization. See the [component tutorial](notebooks/components/nonlinear_fiber.ipynb) and [physical conventions and limits](docs/nonlinear_fiber.md). This change is confined to `nonlinear-fiber-development`, not the student-facing stable release.
+**Nonlinear fiber:** `NonlinearFiber` implements fixed-step symmetric SSFM with loss, second-/third-order dispersion and Kerr: scalar NLSE for `OpticalSignal` and Manakov for `JonesOpticalSignal`. Transmitters and receivers remain single-polarization. See the [component tutorial](notebooks/components/nonlinear_fiber.ipynb) and [physical conventions and limits](docs/nonlinear_fiber.md).
+
+**Gaussian Noise model:** `GNModel` and `GNLinkAnalyzer` provide closed-form incoherent GN estimates of center-channel nonlinear interference, ASE, SNR and optimum launch power for homogeneous amplified WDM links. Channel power includes both polarizations. The [GN model tutorial](notebooks/instruments/gn_model.ipynb) and [SSFM comparison](notebooks/instruments/gn_model_validation.ipynb) explain the assumptions and exploratory single- and ten-span validation. Coherent accumulation corrections, complete DP transceivers and automatic nonlinear `AmplifiedLink` composition are not implemented.
 
 **Electrical filtering:** `ElectricalLowPassFilter` offers an optional **fourth-order Bessel response** with its actual analog phase and group delay, in addition to the original rectangular zero-phase response (still the default). Its [expanded component notebook](notebooks/components/electrical_low_pass_filter.ipynb) compares magnitude, phase, step responses, noise bandwidth and QAM sampling-time alignment. See the [Bessel release notes](docs/release_notes_bessel4.md). The previous release's [QAM-alphabet De Bruijn generators](docs/release_notes_qam_debruijn.md) remain available.
 
@@ -277,11 +279,11 @@ See the executable notebooks:
 The **simple composed receiver in this section** assumes that the LO is **frequency- and
 phase-aligned with the selected channel**. Other WDM channels can produce
 out-of-band electrical beats, removed here by an ideal LPF. That composed receiver does not automatically apply the separate carrier-recovery,
-matched-filter or decision-optimization components available on `dsp-development`.
+matched-filter or decision-optimization components available as separate modules.
 For a transmitted RRC waveform, a matched RRC receive filter is needed for
 the theoretical zero-ISI result.
 
-## DSP components (development branch)
+## DSP components
 
 The following modules have corresponding explanatory notebooks under `notebooks/components/`:
 
@@ -338,9 +340,9 @@ Each physical block has a corresponding executable notebook with the **same base
 
 FOC is an **educational and research-oriented simulator**, not a validated commercial system-design tool. It supports single-polarization coherent signals and selected Jones-field operations, modular transmitter/receiver components, optical attenuation, chromatic dispersion, EDFA/ASE noise, electrical/optical filtering, Gaussian receiver noise, and several analytical and numerical BER estimators.
 
-On `dsp-development`, the available DSP includes chromatic-dispersion FIR compensation, RRC matched filtering, a **reference-aided ideal** decision optimizer, blind fourth-power frequency-offset estimation, QPSK Viterbi–Viterbi phase estimation and square-QAM Blind Phase Search. The latter do **not** resolve the global 90° phase ambiguity automatically; cycle slips are possible. The ideal decision optimizer is not a practical timing-recovery algorithm.
+The available DSP includes chromatic-dispersion FIR compensation, RRC matched filtering, a **reference-aided ideal** decision optimizer, blind fourth-power frequency-offset estimation, QPSK Viterbi–Viterbi phase estimation and square-QAM Blind Phase Search. The latter do **not** resolve the global 90° phase ambiguity automatically; cycle slips are possible. The ideal decision optimizer is not a practical timing-recovery algorithm.
 
-The current component set does **not** provide a complete practical coherent-receiver DSP chain: in particular, automatic clock/timing recovery and adaptive 2×2 polarization MIMO/PMD equalization are outside the present implementation. Optical Kerr propagation and comprehensive nonlinear-system validation are likewise outside the scope of the documented examples. Physical and numerical assumptions vary by component; consult each notebook before interpreting results. There is no drag-and-drop block-diagram interface.
+The current component set does **not** provide a complete practical coherent-receiver DSP chain: in particular, automatic clock/timing recovery and adaptive 2×2 polarization MIMO/PMD equalization are outside the present implementation. Scalar and Manakov Kerr propagation and closed-form IGN estimates are available, but the numerical GN comparison is exploratory and does not constitute comprehensive nonlinear-system validation. Physical and numerical assumptions vary by component; consult each notebook before interpreting results. There is no drag-and-drop block-diagram interface.
 
 
 ### New optional optical reference and Jones signal
