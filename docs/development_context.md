@@ -25,7 +25,9 @@ Keep the existing scalar NLSE sign convention and FFT/grid conventions. Power at
 3. Compare NLI quantitatively with IGN using consistent total DP per-channel power, bandwidth, receiver filtering and NLI estimator; separate deterministic phase/gain from noise and establish a linear reference. Verify sampling, step size and statistical diversity. Expect potential differences from Gaussianity, initial dispersion transient and coherent span accumulation; do not force agreement. Avoid ASE/NLI double counting. Exact comparison protocol remains to be agreed.
 4. Future, not current scope: complete physical DP Tx/Rx, shared laser/LO, polarization mixing and MIMO.
 
-## OFT teaching context (SCUT)
+## OFT teaching context (MET, ETSETB, UPC — Barcelona)
+The current development serves the OFT course in the MET master's program at ETSETB in Barcelona, not SCUT. The earlier SCUT course is separate historical context.
+
 Transoceanic WDM Design Challenge: 8000 km, 300 GHz available optical band, fixed fiber/amplification, homogeneous WDM, code rate 0.8 and pre-FEC BER <= 1e-3; maximize net capacity by optimizing channel count, spacing, symbol rate, QAM order and launch power. Finite FIR CD compensation and matched filter required; full synchronization/CPR not mandatory. Single reference channel simulation with analytical GN contribution from the comb; representative SSFM validation. These are recovered prior decisions; final assignment specification and fixed link parameters still need confirmation. Schedule: Nov 30 GN/WDM and project launch; Dec 7 no class; Dec 14/21 supervised work; Jan 11 2027 presentations.
 
 ## References and navigation
