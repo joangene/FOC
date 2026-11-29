@@ -1,8 +1,9 @@
-"""Scalar lossy nonlinear fiber using fixed-step symmetric split-step Fourier propagation.
+"""Lossy scalar NLSE / dual-polarization Manakov fiber using symmetric SSFM.
 
 Implements the *same scalar NLSE sign and Fourier convention* as the OFT Week-3
 nonlinear-fiber notebook (October 2026), and as FOC.ChromaticDispersion.
-No noise sampling, WDM demultiplexing, or dual-polarization Manakov dynamics.
+The input signal type selects the physical model. No noise generation, WDM
+demultiplexing, PMD or explicit birefringence.
 """
 
 from dataclasses import dataclass
@@ -12,6 +13,7 @@ from numbers import Real
 import numpy as np
 
 from ..core.signals import OpticalSignal
+from ..core.jones import JonesOpticalSignal
 
 
 def _finite_real(name: str, value: float, *, minimum: float = 0.0,
@@ -29,7 +31,7 @@ def _finite_real(name: str, value: float, *, minimum: float = 0.0,
 
 @dataclass(frozen=True)
 class NonlinearFiber:
-    """Propagate ONE sampled complex envelope with the scalar NLSE.
+    """Propagate a scalar envelope (NLSE) or a Jones envelope (Manakov).
 
     Parameters
     ----------
@@ -47,7 +49,7 @@ class NonlinearFiber:
         Maximum fixed longitudinal step [km], > 0; last steps are adjusted so
         n_steps * actual_step_km = length_km.
 
-    The propagated equation, with t in the retarded frame, is
+    The scalar propagated equation, with t in the retarded frame, is
 
         dA/dz = -alpha_p*A/2 + 1j*beta2*d²A/dt²/2
                 + beta3*d³A/dt³/6 - 1j*gamma*|A|²*A.
@@ -60,10 +62,15 @@ class NonlinearFiber:
     using beta2 in s²/km, beta3 in s³/km and omega in rad/s. Kerr's step is
     A * exp(-1j*gamma*|A|²*h). Uses D(h/2) K(h) D(h/2) Strang splitting.
 
-    A single OpticalSignal contains the entire co-polarized WDM comb; do NOT
-    propagate WDM channels independently if you want XPM or FWM. This is NOT
-    the dual-polarization Manakov equation used for the GNModel: their NLI
-    coefficients must not be compared directly.
+    For JonesOpticalSignal the linear operator acts on both components, and
+    the Kerr term is -1j*(8/9)*gamma*(|Ax|²+|Ay|²)*A, with a common phase
+    on both components (Manakov, averaged random birefringence, no PMD).
+    Supply the physical gamma, without prescaling it by 8/9. Even with one
+    Jones component zero, the Manakov model retains its 8/9 coefficient.
+
+    Each polarization must contain the entire WDM comb to include XPM/FWM.
+    Scalar NLSE and dual-polarization GN NLI coefficients are not directly
+    comparable.
 
     The FFT imposes periodic time boundaries. Convergence requires BOTH
     appropriate temporal sampling and refinement of the longitudinal step.
@@ -105,16 +112,22 @@ class NonlinearFiber:
         """Exact uniform step used to end at length_km [km]."""
         return self.length_km / self.n_steps
 
-    def propagate(self, signal: OpticalSignal) -> OpticalSignal:
-        """Propagate a scalar optical envelope; return a new OpticalSignal.
+    def propagate(
+        self, signal: OpticalSignal | JonesOpticalSignal
+    ) -> OpticalSignal | JonesOpticalSignal:
+        """Propagate with NLSE (scalar) or Manakov (Jones); preserve signal type.
 
-        The input signal and its SimulationGrid are not mutated. This method
-        does not generate or account for ASE. For gamma=0 the exact discrete
-        linear transfer is applied in one step, independently of step_km.
+        The input signal and its SimulationGrid are not mutated. No ASE is
+        generated; any noise already present in the field is propagated.
+        For gamma=0 the exact discrete linear transfer is applied in one
+        step, independently of step_km.
         """
-        if not isinstance(signal, OpticalSignal):
-            raise TypeError("NonlinearFiber currently accepts only OpticalSignal ")
+        if not isinstance(signal, (OpticalSignal, JonesOpticalSignal)):
+            raise TypeError("NonlinearFiber accepts OpticalSignal or JonesOpticalSignal.")
+        is_jones = isinstance(signal, JonesOpticalSignal)
         grid = signal.grid
+        samples = (np.stack((signal.x.samples, signal.y.samples))
+                   if is_jones else signal.samples)
         omega = grid.omega
         alpha_p = self.power_attenuation_per_km
         beta2 = self.beta2_ps2_per_km * 1e-24
@@ -125,15 +138,26 @@ class NonlinearFiber:
 
         if self.gamma_per_w_km == 0.0:
             transfer = np.exp(generator * self.length_km)
-            field = np.fft.ifft(np.fft.fft(signal.samples) * transfer)
-            return OpticalSignal(field, grid)
+            field = np.fft.ifft(np.fft.fft(samples, axis=-1) * transfer, axis=-1)
+            return self._output(field, grid, is_jones)
 
         h = self.actual_step_km
         half = np.exp(generator * (h / 2.0))
         full = half * half
-        current = np.fft.ifft(np.fft.fft(signal.samples) * half)
+        current = np.fft.ifft(np.fft.fft(samples, axis=-1) * half, axis=-1)
         for index in range(self.n_steps):
-            current *= np.exp(-1j * self.gamma_per_w_km * h * np.abs(current)**2)
+            if is_jones:
+                power = np.abs(current[0])**2 + np.abs(current[1])**2
+                current *= np.exp(-1j * (8.0 / 9.0) * self.gamma_per_w_km * h * power)
+            else:
+                current *= np.exp(-1j * self.gamma_per_w_km * h * np.abs(current)**2)
             transfer = half if index == self.n_steps - 1 else full
-            current = np.fft.ifft(np.fft.fft(current) * transfer)
-        return OpticalSignal(current, grid)
+            current = np.fft.ifft(np.fft.fft(current, axis=-1) * transfer, axis=-1)
+        return self._output(current, grid, is_jones)
+
+    @staticmethod
+    def _output(field, grid, is_jones):
+        if is_jones:
+            return JonesOpticalSignal(OpticalSignal(field[0], grid),
+                                      OpticalSignal(field[1], grid))
+        return OpticalSignal(field, grid)

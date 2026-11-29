@@ -1,13 +1,13 @@
-# NonlinearFiber: scalar SSFM propagation
+# NonlinearFiber: scalar NLSE and Manakov SSFM
 
-**Status:** initial scalar propagation component; `nonlinear-fiber-development` branch.
+**Status:** scalar and dual-polarization propagation component; `nonlinear-fiber-development` branch.
 
-`NonlinearFiber` applies the **fixed-step symmetric split-step Fourier method (SSFM)** to one `OpticalSignal`. Its implementation derives from *OFT Week 3 — Nonlinear Fiber Propagation and Solution* (19 October 2026), Section 6 and Worked Solution Task 1, and uses the same physical and sign conventions as FOC's `ChromaticDispersion`.
+`NonlinearFiber` applies the **fixed-step symmetric split-step Fourier method (SSFM)** to an `OpticalSignal` (scalar NLSE) or a `JonesOpticalSignal` (Manakov). The input type selects the model and the output preserves that type. Its implementation derives from *OFT Week 3 — Nonlinear Fiber Propagation and Solution* (19 October 2026), Section 6 and Worked Solution Task 1, and uses the same physical and sign conventions as FOC's `ChromaticDispersion`.
 
 ## Scope and public interface
 
 ```python
-from foc import NonlinearFiber, OpticalSignal
+from foc import NonlinearFiber, OpticalSignal, JonesOpticalSignal
 
 fiber = NonlinearFiber(
     length_km=20.0,
@@ -17,10 +17,10 @@ fiber = NonlinearFiber(
     gamma_per_w_km=1.3,
     step_km=0.05,
 )
-output = fiber.propagate(input_signal)  # input_signal must be OpticalSignal
+output = fiber.propagate(input_signal)  # OpticalSignal or JonesOpticalSignal
 ```
 
-`output` is a new `OpticalSignal` on the same `SimulationGrid`. The input is never mutated. All sample amplitudes have units of sqrt(W), and instantaneous power is `abs(samples)**2` in W. `n_steps` and `actual_step_km` expose the number and uniform length of the steps actually taken: `n_steps = ceil(length_km / step_km)`, `actual_step_km = length_km / n_steps`.
+`output` is a new signal of the same type on the same `SimulationGrid`. The input is never mutated. All sample amplitudes have units of sqrt(W), and instantaneous power is `abs(samples)**2` in W per polarization; Jones power is the sum. `n_steps` and `actual_step_km` expose the number and uniform length of the steps actually taken: `n_steps = ceil(length_km / step_km)`, `actual_step_km = length_km / n_steps`.
 
 | Parameter | Unit | Meaning |
 |---|---|---|
@@ -61,6 +61,15 @@ The SSFM uses **Strang splitting**: linear half-step, Kerr full-step, linear hal
 
 For **co-polarized WDM**, use *one* `OpticalSignal` containing the sum of all complex carrier fields. The Kerr term then produces SPM, XPM and FWM without implementing separate effects. Propagating each channel independently would omit interchannel nonlinear coupling.
 
+For dual polarization the same linear operator acts on both Jones components. The nonlinear term is the Manakov term
+
+\[
+\frac{\partial\mathbf{A}}{\partial z}\bigg|_{\mathrm{NL}}
+=-j\frac89\gamma (|A_x|^2+|A_y|^2)\mathbf{A}.
+\]
+
+The nonlinear substep applies the same phase factor to both fields, using the instantaneous total power. The factor 8/9 represents averaged random birefringence; PMD and explicit birefringence are not modeled. Supply the physical Kerr coefficient, not a prescaled value. A Jones field with one zero component still follows Manakov, not the scalar NLSE with the same gamma. For DP-WDM, combine the complete WDM comb on each axis into a Jones field.
+
 ## Validation and numerical limits
 
 Automated tests in `tests/test_nonlinear_fiber.py` cover:
@@ -72,13 +81,13 @@ Automated tests in `tests/test_nonlinear_fiber.py` cover:
 5. Second-order refinement in dispersive three-channel WDM (100/50/25 m).
 6. Generation of FWM idlers by a scalar two-carrier input; validation errors and input types.
 
-The companion notebook `notebooks/components/nonlinear_fiber.ipynb` explains these checks and plots the relevant fields and spectra. The FFT treats the time window as **periodic**; avoid temporal wrap-around and spectral aliasing by choosing a sufficiently large sampling rate and window. A step criterion based on nonlinear phase is not a substitute for a field-level convergence check. No adaptive-step algorithm is part of this initial component.
+Additional Manakov tests cover both exact limits, attenuated Kerr convergence, both one-axis limits, unitary Jones rotation equivariance, per-axis power balance, immutability, dispersive WDM convergence, and cross-polarization nonlinear coupling. The companion notebook `notebooks/components/nonlinear_fiber.ipynb` currently illustrates the scalar checks; an expanded Manakov tutorial is pending. The FFT treats the time window as **periodic**; avoid temporal wrap-around and spectral aliasing by choosing a sufficiently large sampling rate and window. A step criterion based on nonlinear phase is not a substitute for a field-level convergence check. No adaptive-step algorithm is part of this initial component.
 
 ## Scope boundaries (do not silently conflate with the GN model)
 
-- `NonlinearFiber` is **scalar**. It accepts `OpticalSignal` and rejects `JonesOpticalSignal`. It is **not Manakov**, and **does not implement** DP-QAM, PMD or random birefringence.
+- `NonlinearFiber` supports scalar NLSE and averaged Manakov propagation. It does **not** implement DP-QAM transceivers, PMD or explicit random birefringence.
 - The GN analytical instruments (`GNModel` / `GNLinkAnalyzer`) use **dual-polarization Manakov** normalization and include analytical approximations that are absent from a deterministic SSFM. In particular, **absolute NLI must not be compared** between scalar SSFM and dual-polarization GN without a separate, properly normalized model.
-- This component does **not** produce ASE noise or model Kerr interactions with noise, nor does it model discrete amplifiers. It is not automatically inserted into existing `AmplifiedLink` systems, whose `FiberSpan` stages remain attenuation-only. `ChromaticDispersion` and `FiberSpan` remain unchanged.
-- The scalar SSFM is a **waveform propagator** and is not a GN model, noise-variance estimator, or BER estimator. It outputs an optical field; evaluating nonlinear distortion after coherent reception requires additional well-defined processing.
+- This component does **not** generate ASE noise (noise already sampled in the input field participates in Kerr propagation), nor does it model discrete amplifiers. It is not automatically inserted into existing `AmplifiedLink` systems, whose `FiberSpan` stages remain attenuation-only. `ChromaticDispersion` and `FiberSpan` remain unchanged.
+- The SSFM is a **waveform propagator** and is not a GN model, noise-variance estimator, or BER estimator. It outputs an optical field; evaluating nonlinear distortion after coherent reception requires additional well-defined processing.
 
-Extending to `JonesOpticalSignal` with the Manakov 8/9 coefficient is a **separate future milestone**, requiring independent tests and documentation before connecting it to any dual-polarization transmitter or receiver.
+A quantitative Manakov SSFM versus GN comparison requires consistent power, bandwidth, receiver processing and NLI estimation. It remains a separate validation milestone.
