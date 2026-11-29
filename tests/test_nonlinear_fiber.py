@@ -15,7 +15,7 @@ T_PS = (np.arange(GRID.N) - GRID.N//2) * (1e12 / GRID.fs)
 def pulse(*, n_channels=1, peak_w=0.05, width_ps=20.0):
     env = math.sqrt(peak_w) * np.exp(-0.5 * (T_PS / width_ps)**2)
     offsets = np.arange(-(n_channels//2), n_channels//2 + 1)
-    return OpticalSignal(env * sum(np.exp(1j*2*np.pi*o*50e9*GRID.t) for o in offsets), GRID)
+    return OpticalSignal(env * sum(np.exp(1j*2*np.pi*o*50e9*(T_PS*1e-12)) for o in offsets), GRID)
 
 
 def error(actual, reference):
