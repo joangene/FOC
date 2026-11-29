@@ -5,5 +5,6 @@ from .eye_diagram import EyeDiagram, EyeResult, IQEyeResult
 from .ber_analyzer import BERAnalyzer, BERResult
 from .decision_optimizer import DecisionOptimizer, DecisionOptimizationResult
 from .noise_budget import NoiseBudgetAnalyzer, NoiseBudget
+from .gn_model import GNModel
 
-__all__ = ["OSA", "OpticalSpectrum", "ConstellationAnalyzer", "ConstellationResult", "EyeDiagram", "EyeResult", "IQEyeResult", "BERAnalyzer", "BERResult", "DecisionOptimizer", "DecisionOptimizationResult", "NoiseBudgetAnalyzer", "NoiseBudget"]
+__all__ = ["OSA", "OpticalSpectrum", "ConstellationAnalyzer", "ConstellationResult", "EyeDiagram", "EyeResult", "IQEyeResult", "BERAnalyzer", "BERResult", "DecisionOptimizer", "DecisionOptimizationResult", "NoiseBudgetAnalyzer", "NoiseBudget", "GNModel"]
