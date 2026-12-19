@@ -314,9 +314,11 @@ Periodic patterns can be correlated even with distinct sequence phases.
 - Each call returns a `JonesOpticalSignal`. With `return_trace=True`, inspect
   `DPTransmissionTrace.carrier` before splitting, the `.x` and `.y` SP traces
   and the combined `.optical` output. Mapped inputs have no reference bits.
-- The total launch power is `optical.average_power` after modulation.
-  Equal input carrier powers do not guarantee identical modulated powers.
-  The caller sets any required launch power explicitly.
+- `optical.average_power` measures the total modulated signal power at the PBC output.
+  With no intervening components, this is also the fiber launch power.
+  The [transmitter example](../notebooks/systems/dp_transmitter.ipynb) adds a separate
+  booster EDFA to set a higher launch power. The common gain preserves the X/Y
+  power ratio. Statistical mode reports the signal and the generated ASE separately.
 
 ### Coherent reception
 

@@ -26,7 +26,7 @@ Work through [passive optics](notebooks/components/passive_optics.ipynb), [DP tr
 
 ## Quick start for students
 
-**Note:** The instructions below describe **local** installation from a downloaded copy of the repository. A one-cell Google Colab setup, pinned to a validated teaching version, is planned but has **not yet been tested or released**.
+The steps below cover **local installation**. The three [DP guides](notebooks/README.md) also offer a Colab setup cell pinned to the development code. The published teaching release is unchanged.
 
 **Requirements:** Python 3.10 or newer, VS Code (recommended) with the Python and Jupyter extensions, and internet access for the first installation. FOC installs NumPy, Matplotlib, JupyterLab and the other notebook dependencies automatically with the command below.
 
