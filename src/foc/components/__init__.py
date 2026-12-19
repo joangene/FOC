@@ -8,6 +8,7 @@ from .dac import DAC
 from .adc import ADC
 from .rf_driver import RFDriver
 from .laser import Laser
+from .passive_optics import OpticalSplitter, PolarizationBeamCombiner, PolarizationBeamSplitter
 from .edfa import EDFA, EDFAOutput
 from .fiber_span import FiberSpan, FiberSpanOutput
 from .chromatic_dispersion import ChromaticDispersion
@@ -26,4 +27,6 @@ from .symbol_sampler import SymbolSampler
 from .amplitude_normalizer import AmplitudeNormalizer
 from .qam_demapper import QAMDemapper
 
-__all__ = ["BitGenerator", "QAMMapper", "PulseShaper", "DigitalScaler", "Predistorter", "DAC", "RFDriver", "Laser", "EDFA", "EDFAOutput", "FiberSpan", "FiberSpanOutput", "ChromaticDispersion", "NonlinearFiber", "CDCompensator", "MatchedFilter", "FrequencyOffsetRecovery", "FrequencyOffsetResult", "CarrierPhaseRecovery", "CarrierPhaseResult", "IQModulator", "CoherentFrontend", "ReceiverNoise", "ReceiverNoiseStatistics", "TIA", "ElectricalLowPassFilter", "OpticalFilter", "OpticalFilterOutput", "SymbolSampler", "AmplitudeNormalizer", "QAMDemapper"]
+__all__ = [
+    "OpticalSplitter", "PolarizationBeamCombiner", "PolarizationBeamSplitter",
+    "BitGenerator", "QAMMapper", "PulseShaper", "DigitalScaler", "Predistorter", "DAC", "RFDriver", "Laser", "EDFA", "EDFAOutput", "FiberSpan", "FiberSpanOutput", "ChromaticDispersion", "NonlinearFiber", "CDCompensator", "MatchedFilter", "FrequencyOffsetRecovery", "FrequencyOffsetResult", "CarrierPhaseRecovery", "CarrierPhaseResult", "IQModulator", "CoherentFrontend", "ReceiverNoise", "ReceiverNoiseStatistics", "TIA", "ElectricalLowPassFilter", "OpticalFilter", "OpticalFilterOutput", "SymbolSampler", "AmplitudeNormalizer", "QAMDemapper"]

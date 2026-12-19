@@ -18,6 +18,33 @@ For the current paths and learning order, see the [README](../README.md),
 - `OpticalSignal`: complex optical envelope [sqrt(W)]; relative carrier offsets are already encoded in the samples.
 - All sampled electrical and optical waveforms contain exactly `grid.N` samples.
 
+## Ideal passive optics
+
+These three components operate on sampled optical envelopes in sqrt(W).
+They introduce no excess loss, delay or stochastic noise.
+
+- `OpticalSplitter().split(carrier)` models a single excited scalar input. Each output is `carrier / sqrt(2)` in a common port phase convention. A single call to `Laser.emit` supplies both arms with identical phase noise. This 1×2 model does not describe interference between two inputs of a coupler.
+- `PolarizationBeamCombiner().combine(x, y)` maps two scalar inputs on identical grids to orthogonal axes. The Jones power is the sum of input powers, even when both waveforms are identical.
+- `PolarizationBeamSplitter().split(field)` returns the X and Y components in the chosen basis. Their power ratio follows the input state of polarization. The splitter does not track rotations of that state.
+
+```python
+import numpy as np
+from foc import (Laser, SimulationGrid, OpticalSplitter,
+                 PolarizationBeamCombiner, PolarizationBeamSplitter)
+
+grid = SimulationGrid(64e9, 2048, optical_reference_frequency_hz=193.4e12)
+carrier = Laser(power_dbm=0, linewidth_hz=1e6, seed=7).emit(grid)
+a, b = OpticalSplitter().split(carrier)
+field = PolarizationBeamCombiner().combine(a, b)
+x, y = PolarizationBeamSplitter().split(field)
+np.testing.assert_allclose([x.average_power, y.average_power], [5e-4, 5e-4])
+np.testing.assert_allclose(field.power, carrier.power)
+```
+
+This demonstration sends the same unmodulated carrier through both paths.
+Independent data transmission requires separate modulation before combining.
+A common LO at the receiver uses its own 50:50 splitter.
+
 ## QAMMapper
 
 ### Pattern generation for QAM
