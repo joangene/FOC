@@ -8,6 +8,8 @@
 
 **Aligned dual polarization on `dp-development`.** [DPTransmitter and DPCoherentReceiver](docs/reference.md#aligned-dual-polarization-systems) share carrier and LO fields across two SP paths. Use `acquire()` for waveform DSP before sampling. The new classes require this branch or a commit that includes them. The base release tag is unchanged.
 
+Work through [passive optics](notebooks/components/passive_optics.ipynb), [DP transmission](notebooks/systems/dp_transmitter.ipynb) and [DP coherent detection](notebooks/systems/dp_coherent_receiver.ipynb) in order. Each notebook can also run independently.
+
 **Core capabilities.** FOC provides modular transmitters, ideal coherent I/Q reception, optional Gaussian shot and thermal noise, electrical filtering, ADCs, known-timing symbol sampling, known-gain normalization, Gray QAM demapping, optical attenuation, EDFAs and ASE, optical filtering, amplified-link experiments and several BER estimators. Individual component notebooks and examples document assumptions and limitations.
 
 **Nonlinear fiber:** `NonlinearFiber` implements fixed-step symmetric SSFM with loss, second-/third-order dispersion and Kerr: scalar NLSE for `OpticalSignal` and Manakov for `JonesOpticalSignal`. See the [component tutorial](notebooks/components/nonlinear_fiber.ipynb) and [physical conventions and limits](docs/nonlinear_fiber.md).

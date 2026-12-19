@@ -288,17 +288,14 @@ See `../notebooks/systems/transmitter.ipynb` for configurable complete 16-QAM ge
 
 ## Models currently available
 
-`SimulationGrid`, `BitSignal`, `SymbolSignal`, `ElectricalSignal`,
-`SampledSymbols`, `OpticalSignal`, `BitGenerator`, `QAMMapper`, `PulseShaper`, `DigitalScaler`,
-`Predistorter`, `DAC`, `ADC`, `SymbolSampler`, `AmplitudeNormalizer`, `QAMDemapper`, `RFDriver`, `Laser`, `IQModulator`,
-`CoherentFrontend`, `TIA`, `ElectricalLowPassFilter`, `CoherentReceiver`, `ReceptionTrace`, `Transmitter`, `TransmissionTrace`, `OSA`, `OpticalSpectrum`,
-`ConstellationAnalyzer`, `ConstellationResult`,
-`EyeDiagram`, `EyeResult`, `IQEyeResult`.
+See the [public API](../src/foc/__init__.py) for the exported models and the [notebook index](../notebooks/README.md) for executable examples.
 
 All blocks process samples on a common global grid where applicable. The
 SP transmitter uses memoryless RF and electro-optic models. The DP transmitter composes two such paths.
 
 ## Aligned dual-polarization systems
+
+The [passive optics](../notebooks/components/passive_optics.ipynb), [transmitter](../notebooks/systems/dp_transmitter.ipynb) and [receiver](../notebooks/systems/dp_coherent_receiver.ipynb) notebooks show how to check the model against expected optical powers and electrical gains.
 
 ### Transmission
 

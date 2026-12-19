@@ -25,6 +25,7 @@
 - [SymbolSampler](components/symbol_sampler.ipynb) — known-time symbol extraction
 - [RFDriver](components/rf_driver.ipynb)
 - [Laser](components/laser.ipynb)
+- [Passive optics](components/passive_optics.ipynb) — shared laser phase, power splitting, polarization combining and analysis
 - [FiberSpan](components/fiber_span.ipynb) — power attenuation of SP/DP optical fields and separate ASE statistics
 - [IQModulator](components/iq_modulator.ipynb)
 - [CoherentFrontend](components/coherent_frontend.ipynb) — analog coherent receiver
@@ -36,6 +37,8 @@
 
 - [Transmitter](systems/transmitter.ipynb)
 - [CoherentReceiver](systems/coherent_receiver.ipynb) — known-reference coherent reception
+- [DPTransmitter](systems/dp_transmitter.ipynb) — two independent QAM streams, one laser and total channel power
+- [DPCoherentReceiver](systems/dp_coherent_receiver.ipynb) — LO splitting, gain calibration, EVM and finite-FIR dispersion compensation
 
 ## Instruments
 
