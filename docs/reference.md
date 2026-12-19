@@ -1,7 +1,6 @@
 # FOC Simulator — detailed model reference
 
-Modular optical communication system simulator with a single-polarization
-transmitter/receiver and an extensible Jones dual-polarization field representation. Functional models use a shared sampling grid for sampled electrical and optical waveforms, while bit and symbol sequences have their own rates.
+Modular optical communication system simulator with single-polarization and aligned dual-polarization systems. Functional models use a shared sampling grid for sampled electrical and optical waveforms, while bit and symbol sequences have their own rates.
 
 ## Source and notebook navigation
 
@@ -297,8 +296,81 @@ See `../notebooks/systems/transmitter.ipynb` for configurable complete 16-QAM ge
 `EyeDiagram`, `EyeResult`, `IQEyeResult`.
 
 All blocks process samples on a common global grid where applicable. The
-transmitter is **single-polarization**, its RF/electro-optic models are
-memoryless, and it is not yet a complete fiber link / receiver simulation.
+SP transmitter uses memoryless RF and electro-optic models. The DP transmitter composes two such paths.
+
+## Aligned dual-polarization systems
+
+### Transmission
+
+Both `Transmitter.transmit(..., carrier=field)` and
+`Transmitter.transmit_symbols(..., carrier=field)` accept an `OpticalSignal`
+on the same grid, including its optical reference. Omitting the argument
+preserves the internal laser. An external field bypasses that laser and its RNG.
+
+`DPTransmitter(x, y, laser=source)` takes two SP transmitters with the same
+grid, M and baud rate. One emission supplies both modulators through a
+50:50 splitter. Use independent random seeds for automatic data generation.
+Periodic patterns can be correlated even with distinct sequence phases.
+
+- `transmit()` generates two frames. Optional `n_symbols` is per axis.
+- `transmit(bits_x, bits_y)` and `transmit_symbols(sx, sy)` accept paired frames of equal length.
+- Each call returns a `JonesOpticalSignal`. With `return_trace=True`, inspect
+  `DPTransmissionTrace.carrier` before splitting, the `.x` and `.y` SP traces
+  and the combined `.optical` output. Mapped inputs have no reference bits.
+- The total launch power is `optical.average_power` after modulation.
+  Equal input carrier powers do not guarantee identical modulated powers.
+  The caller sets any required launch power explicitly.
+
+### Coherent reception
+
+`DPCoherentReceiver(x, y)` takes two SP receivers with the same M and baud rate.
+Pass the full scalar LO field once. The receiver splits LO power equally.
+A PBS separates the Jones signal without attenuating either component.
+Optional receiver noise uses the actual optical powers on each path.
+Use distinct random seeds for separate receiver noise generators.
+
+- `rx.acquire(field, lo)` returns two `AcquisitionTrace` objects in X/Y order.
+  Process each pair of `adc_i` and `adc_q` voltages with external DSP before
+  sampling. The SP method returns one acquisition.
+- `rx.receive(field, lo, reference_gain=g)` returns two bit streams, or a
+  `DPReceptionTrace` with `return_trace=True`. The gain is a positive scalar
+  or a pair in X/Y order. Optional `max_symbols` applies to each axis.
+  This method starts a new acquisition and goes straight to symbol sampling.
+  It cannot reuse a previous noise realization from `acquire`.
+- Both systems report `symbol_rate` per polarization and aggregate uncoded
+  `bit_rate`. Individual bit streams retain their own rates.
+
+For ideal predistortion, zero insertion loss, time-domain RC, aligned carriers,
+matched I/Q paths and a lossless back-to-back connection, the voltage per unit
+QAM coordinate on axis $p$ is
+
+$$G_p = Z_p R_p g_p \sqrt{P_{\rm laser} P_{\rm LO}}/4.$$
+
+Here $Z_p$ is transimpedance in ohms, $R_p$ responsivity in A/W, $g_p$
+digital amplitude gain, and both powers are in watts before splitting.
+The two splitters together contribute a factor of one half in the beat
+amplitude. The ideal IQ modulator contributes the other factor of one half.
+Recalculate the gain for a different link, power scaling or receiver.
+
+```python
+import numpy as np
+from foc import (BitGenerator, CoherentReceiver, DigitalScaler, DPCoherentReceiver,
+                 DPTransmitter, Laser, SimulationGrid, Transmitter)
+
+grid = SimulationGrid(128e9, 4096)
+def arm(seed):
+    return Transmitter(grid, 16, 32e9, bit_generator=BitGenerator(seed),
+                       digital_scaler=DigitalScaler(gain=0.5))
+
+tx = DPTransmitter(arm(1), arm(2), laser=Laser(power_dbm=0))
+sent = tx.transmit(return_trace=True)
+rx = DPCoherentReceiver(CoherentReceiver(16, 32e9), CoherentReceiver(16, 32e9))
+lo = Laser(power_dbm=10).emit(grid)
+gain = 500 * 0.5 * np.sqrt(1e-3 * 1e-2) / 4
+bx, by = rx.receive(sent.optical, lo, reference_gain=gain)
+np.testing.assert_array_equal(bx.bits, sent.x.bits.bits)
+np.testing.assert_array_equal(by.bits, sent.y.bits.bits)
+```
 
 ## Notebook documentation
 

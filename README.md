@@ -4,13 +4,15 @@
 
 **FOC — Fiber-Optic Communications Simulator**, a reusable Python library for educational and scientific studies of optical-communication systems.
 
-**Project status (November 2026).** FOC is an actively developed educational simulator. The `main` branch is the integration branch; published release tags provide reproducible snapshots. Package version `2026.11.29.2055` corresponds to the release identifier `FOC_261129_2055` and adds nonlinear fiber propagation and incoherent Gaussian Noise (IGN) analysis to the DSP capabilities of `FOC_261128_2018`: chromatic-dispersion propagation and FIR compensation, matched filtering, reference-aided decision optimization, frequency-offset recovery and carrier-phase recovery. Pin a published, tested release for reproducible notebooks rather than installing a moving development branch.
+**Project status (December 2026).** FOC is an actively developed educational simulator. The `main` branch is the integration branch; published release tags provide reproducible snapshots. The base release `FOC_261129_2055` (package version `2026.11.29.2055`) adds nonlinear fiber propagation and incoherent Gaussian Noise (IGN) analysis to the DSP capabilities of `FOC_261128_2018`: chromatic-dispersion propagation and FIR compensation, matched filtering, reference-aided decision optimization, frequency-offset recovery and carrier-phase recovery. Pin a published, tested release for reproducible notebooks rather than installing a moving development branch.
+
+**Aligned dual polarization on `dp-development`.** [DPTransmitter and DPCoherentReceiver](docs/reference.md#aligned-dual-polarization-systems) share carrier and LO fields across two SP paths. Use `acquire()` for waveform DSP before sampling. The new classes require this branch or a commit that includes them. The base release tag is unchanged.
 
 **Core capabilities.** FOC provides modular transmitters, ideal coherent I/Q reception, optional Gaussian shot and thermal noise, electrical filtering, ADCs, known-timing symbol sampling, known-gain normalization, Gray QAM demapping, optical attenuation, EDFAs and ASE, optical filtering, amplified-link experiments and several BER estimators. Individual component notebooks and examples document assumptions and limitations.
 
-**Nonlinear fiber:** `NonlinearFiber` implements fixed-step symmetric SSFM with loss, second-/third-order dispersion and Kerr: scalar NLSE for `OpticalSignal` and Manakov for `JonesOpticalSignal`. Transmitters and receivers remain single-polarization. See the [component tutorial](notebooks/components/nonlinear_fiber.ipynb) and [physical conventions and limits](docs/nonlinear_fiber.md).
+**Nonlinear fiber:** `NonlinearFiber` implements fixed-step symmetric SSFM with loss, second-/third-order dispersion and Kerr: scalar NLSE for `OpticalSignal` and Manakov for `JonesOpticalSignal`. See the [component tutorial](notebooks/components/nonlinear_fiber.ipynb) and [physical conventions and limits](docs/nonlinear_fiber.md).
 
-**Gaussian Noise model:** `GNModel` and `GNLinkAnalyzer` provide closed-form incoherent GN estimates of center-channel nonlinear interference, ASE, SNR and optimum launch power for homogeneous amplified WDM links. Channel power includes both polarizations. The [GN model tutorial](notebooks/instruments/gn_model.ipynb) and [SSFM comparison](notebooks/instruments/gn_model_validation.ipynb) explain the assumptions and exploratory single- and ten-span validation. Coherent accumulation corrections, complete DP transceivers and automatic nonlinear `AmplifiedLink` composition are not implemented.
+**Gaussian Noise model:** `GNModel` and `GNLinkAnalyzer` provide closed-form incoherent GN estimates of center-channel nonlinear interference, ASE, SNR and optimum launch power for homogeneous amplified WDM links. Channel power includes both polarizations. The [GN model tutorial](notebooks/instruments/gn_model.ipynb) and [SSFM comparison](notebooks/instruments/gn_model_validation.ipynb) explain the assumptions and exploratory single- and ten-span validation. Coherent accumulation corrections, adaptive polarization recovery and automatic nonlinear `AmplifiedLink` composition are not implemented.
 
 **Electrical filtering:** `ElectricalLowPassFilter` offers an optional **fourth-order Bessel response** with its actual analog phase and group delay, in addition to the original rectangular zero-phase response (still the default). Its [expanded component notebook](notebooks/components/electrical_low_pass_filter.ipynb) compares magnitude, phase, step responses, noise bandwidth and QAM sampling-time alignment. See the [Bessel release notes](docs/release_notes_bessel4.md). The previous release's [QAM-alphabet De Bruijn generators](docs/release_notes_qam_debruijn.md) remain available.
 
@@ -338,7 +340,7 @@ Each physical block has a corresponding executable notebook with the **same base
 
 ## Scope and limitations
 
-FOC is an **educational and research-oriented simulator**, not a validated commercial system-design tool. It supports single-polarization coherent signals and selected Jones-field operations, modular transmitter/receiver components, optical attenuation, chromatic dispersion, EDFA/ASE noise, electrical/optical filtering, Gaussian receiver noise, and several analytical and numerical BER estimators.
+FOC is an **educational and research-oriented simulator**, not a validated commercial system-design tool. It supports single-polarization and aligned dual-polarization coherent signals, modular transmitter/receiver components, optical attenuation, chromatic dispersion, EDFA/ASE noise, electrical/optical filtering, Gaussian receiver noise, and several analytical and numerical BER estimators.
 
 The available DSP includes chromatic-dispersion FIR compensation, RRC matched filtering, a **reference-aided ideal** decision optimizer, blind fourth-power frequency-offset estimation, QPSK Viterbi–Viterbi phase estimation and square-QAM Blind Phase Search. The latter do **not** resolve the global 90° phase ambiguity automatically; cycle slips are possible. The ideal decision optimizer is not a practical timing-recovery algorithm.
 
@@ -359,7 +361,7 @@ rotated = dp.transform([[1/np.sqrt(2), -1/np.sqrt(2)],
 assert np.isclose(rotated.average_power, sp.average_power)
 ```
 
-This adds no DP receiver, ASE or PMD physics. All established SP APIs remain.
+This example rotates a field without modeling PMD. Direct DP decisions require alignment with the receiver axes.
 See `docs/architecture.md` for the staged development plan.
 
 ## Optical amplification and ASE

@@ -8,7 +8,7 @@ FOC is a **Python library for academic optical-communication simulations**, not 
 |---|---|---|---|
 | `foc.core` | Numerical infrastructure | `SimulationGrid`, signal classes | `notebooks/00_foundations.ipynb` |
 | `foc.components` | Individual physical/DSP operations | QAMMapper, PulseShaper, DAC, Driver, Laser, IQModulator, CoherentFrontend, etc. | `notebooks/components/` |
-| `foc.systems` | Compositions of components | Transmitter, CoherentReceiver | `notebooks/systems/` |
+| `foc.systems` | Compositions of components | Transmitter, CoherentReceiver, DPTransmitter, DPCoherentReceiver | `notebooks/systems/` |
 | `foc.instruments` | Inspect signals, not process them | OSA, ConstellationAnalyzer, EyeDiagram, BERAnalyzer | `notebooks/instruments/` |
 
 **Examples** live in `notebooks/examples/` when they are reusable simulator experiments, or in an independent research project when they have their own outputs and results. They are **not** part of the FOC engine.
@@ -95,8 +95,10 @@ may become relevant when studying amplification, ASE and ROADMs. See
 
 ## Extensibility and limits
 
-FOC supports a single-polarization transmitter, basic known-reference
-coherent reception through hard QAM decisions and waveform instruments.
+The [aligned DP systems](reference.md#aligned-dual-polarization-systems)
+compose SP transmitter and receiver paths. One split source supplies both
+IQ modulators. A separate split LO supplies the two coherent front-ends.
+Use `acquire()` for external DSP or `receive()` for direct known-gain decisions.
 Additional link, fiber, amplifier, noise and advanced DSP models belong
 in their matching namespaces; no generic block-connection engine is assumed.
 

@@ -24,12 +24,8 @@ from ..components.qam_demapper import QAMDemapper
 
 
 @dataclass(frozen=True, eq=False)
-class ReceptionTrace:
-    """Immutable snapshots of the receiver's stage outputs.
-
-    Optical inputs and all intermediate signals are immutable signal objects.
-    `reference_gain` is the explicitly supplied positive, real amplitude gain.
-    """
+class AcquisitionTrace:
+    """Physical receiver snapshots through the ADC, before DSP and sampling."""
 
     signal: OpticalSignal
     lo: OpticalSignal
@@ -41,6 +37,16 @@ class ReceptionTrace:
     filtered_q: ElectricalSignal
     adc_i: ElectricalSignal
     adc_q: ElectricalSignal
+
+
+@dataclass(frozen=True, eq=False)
+class ReceptionTrace(AcquisitionTrace):
+    """Immutable snapshots of the receiver's stage outputs.
+
+    Optical inputs and all intermediate signals are immutable signal objects.
+    `reference_gain` is the explicitly supplied positive, real amplitude gain.
+    """
+
     sampled: SampledSymbols
     normalized: SampledSymbols
     decided: SymbolSignal
@@ -147,13 +153,8 @@ class CoherentReceiver:
     def bit_rate(self) -> float:
         return self.symbol_rate * self.qam_demapper.bits_per_symbol
 
-    def receive(self, signal: OpticalSignal, lo: OpticalSignal, *, reference_gain: float,
-                return_trace: bool = False, max_symbols: int | None = None) -> BitSignal | ReceptionTrace:
-        """Return recovered Gray bits, or a complete trace for inspection."""
-        if not isinstance(return_trace, bool):
-            raise TypeError("return_trace must be a bool.")
-        # Validate the physical calibration before running any components.
-        gain = self.amplitude_normalizer._gain(reference_gain)
+    def acquire(self, signal: OpticalSignal, lo: OpticalSignal) -> AcquisitionTrace:
+        """Stop after the ADC for external CD compensation and matched filtering."""
         current_i, current_q = self.frontend.detect(signal, lo)
         if self.receiver_noise is not None:
             noise_i, noise_q = self.receiver_noise.generate(
@@ -167,17 +168,32 @@ class CoherentReceiver:
         filtered_q = voltage_q if self.lpf_q is None else self.lpf_q.filter(voltage_q)
         adc_i = self.adc_i.convert(filtered_i)
         adc_q = self.adc_q.convert(filtered_q)
-        sampled = self.symbol_sampler.sample(adc_i, adc_q, max_symbols=max_symbols)
+        return AcquisitionTrace(
+            signal=signal, lo=lo, current_i=current_i, current_q=current_q,
+            voltage_i=voltage_i, voltage_q=voltage_q,
+            filtered_i=filtered_i, filtered_q=filtered_q,
+            adc_i=adc_i, adc_q=adc_q,
+        )
+
+    def receive(self, signal: OpticalSignal, lo: OpticalSignal, *, reference_gain: float,
+                return_trace: bool = False, max_symbols: int | None = None) -> BitSignal | ReceptionTrace:
+        """Return recovered Gray bits, or a complete trace for inspection."""
+        if not isinstance(return_trace, bool):
+            raise TypeError("return_trace must be a bool.")
+        # Validate the physical calibration before running any components.
+        gain = self.amplitude_normalizer._gain(reference_gain)
+        acq = self.acquire(signal, lo)
+        sampled = self.symbol_sampler.sample(acq.adc_i, acq.adc_q, max_symbols=max_symbols)
         normalized = self.amplitude_normalizer.normalize(sampled, reference_gain=gain)
         recovered_bits = self.qam_demapper.demap(normalized)
         if not return_trace:
             return recovered_bits
         decided = self.qam_demapper.decide(normalized)
         return ReceptionTrace(
-            signal=signal, lo=lo, current_i=current_i, current_q=current_q,
-            voltage_i=voltage_i, voltage_q=voltage_q,
-            filtered_i=filtered_i, filtered_q=filtered_q,
-            adc_i=adc_i, adc_q=adc_q,
+            signal=signal, lo=lo, current_i=acq.current_i, current_q=acq.current_q,
+            voltage_i=acq.voltage_i, voltage_q=acq.voltage_q,
+            filtered_i=acq.filtered_i, filtered_q=acq.filtered_q,
+            adc_i=acq.adc_i, adc_q=acq.adc_q,
             sampled=sampled, normalized=normalized, decided=decided,
             bits=recovered_bits, reference_gain=gain,
         )

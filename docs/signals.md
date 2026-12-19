@@ -98,10 +98,12 @@ assert np.isclose(rotated.average_power, single.average_power)
 x, y = rotated.split()
 ```
 
-This representation does not yet model a DP transmitter, a DP receiver,
-polarization-mode dispersion or nonlinear propagation. Optical ASE is modeled
-separately by `OpticalNoise`/`EDFA` (and can be sampled into either SP or Jones
-fields); polarization DSP and nonlinear propagation remain future work. A Jones matrix is
+The aligned DP systems use this container at the optical interface.
+`DPTransmitter` combines modulated fields without rescaling them.
+`DPCoherentReceiver` projects onto fixed X/Y axes and splits the scalar
+LO separately. PMD and adaptive demultiplexing are outside these systems.
+`NonlinearFiber` supports Manakov propagation. Optical ASE is modeled
+separately by `OpticalNoise` and `EDFA`. A Jones matrix is
 applied to the **column** `(Ex,Ey)` and can be nonunitary (e.g. PDL).
 Do not duplicate the power of a single field by copying it into both axes.
 

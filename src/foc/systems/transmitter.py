@@ -92,17 +92,18 @@ class Transmitter:
 
     Methods
     -------
-    transmit(bits=None, *, n_symbols=None, return_trace=False)
+    transmit(bits=None, *, n_symbols=None, carrier=None, return_trace=False)
         Generate/map bits and transmit the frame. With no input, generate a
         complete frame using this object's stateful BitGenerator.
-    transmit_symbols(symbols, *, return_trace=False)
+    transmit_symbols(symbols, *, carrier=None, return_trace=False)
         Transmit already mapped QAM symbols of this transmitter's baud rate.
 
     Notes
     -----
     - The component instances remain public for inspection, experiment or
       substitution; the wrapper does not hide or reimplement their physics.
-    - Simulation states (bit RNG, laser phase RNG) advance with each call.
+    - Either method accepts an external carrier on the same grid. Its field
+      is used unchanged and the internal laser state is left untouched.
     - This class neither multiplexes WDM channels nor checks the full
       occupied optical spectrum against the Nyquist interval. Provide a
       sufficiently high grid.fs when configuring multiple offset carriers.
@@ -185,7 +186,15 @@ class Transmitter:
             raise ValueError('The simulation window contains fewer than one symbol.')
         return n_symbols
 
+    def _check_carrier(self, carrier: OpticalSignal | None) -> None:
+        if carrier is not None:
+            if not isinstance(carrier, OpticalSignal):
+                raise TypeError("carrier must be an OpticalSignal or None.")
+            if carrier.grid != self.grid:
+                raise ValueError("carrier must use the transmitter grid.")
+
     def transmit(self, bits: BitSignal | None = None, *, n_symbols: int | None = None,
+                 carrier: OpticalSignal | None = None,
                  return_trace: bool = False) -> OpticalSignal | TransmissionTrace:
         """Generate or accept bits and return the output complex optical field.
 
@@ -195,6 +204,7 @@ class Transmitter:
         Input bits must be whole QAM words; ``bit_rate`` metadata, when
         present, is validated by QAMMapper.
         """
+        self._check_carrier(carrier)
         if not isinstance(return_trace, bool):
             raise TypeError('return_trace must be a bool.')
         if n_symbols is not None:
@@ -214,21 +224,23 @@ class Transmitter:
         if n_symbols is not None and len(bits.bits) != n_symbols * self.mapper.bits_per_symbol:
             raise ValueError('n_symbols does not match the supplied bit count and M.')
         symbols = self.mapper.map(bits)
-        return self._transmit_symbols(symbols, bits=bits, return_trace=return_trace)
+        return self._transmit_symbols(symbols, bits=bits, carrier=carrier, return_trace=return_trace)
 
     def transmit_symbols(self, symbols: SymbolSignal, *,
+                         carrier: OpticalSignal | None = None,
                          return_trace: bool = False) -> OpticalSignal | TransmissionTrace:
         """Transmit a caller-supplied symbol frame with matching symbol rate."""
         if not isinstance(symbols, SymbolSignal):
             raise TypeError('symbols must be a SymbolSignal.')
+        self._check_carrier(carrier)
         if not isinstance(return_trace, bool):
             raise TypeError('return_trace must be a bool.')
         if not math.isclose(symbols.symbol_rate, self.symbol_rate, rel_tol=1e-12):
             raise ValueError('SymbolSignal.symbol_rate must match this transmitter.')
-        return self._transmit_symbols(symbols, bits=None, return_trace=return_trace)
+        return self._transmit_symbols(symbols, bits=None, carrier=carrier, return_trace=return_trace)
 
     def _transmit_symbols(self, symbols: SymbolSignal, *, bits: BitSignal | None,
-                          return_trace: bool) -> OpticalSignal | TransmissionTrace:
+                          carrier: OpticalSignal | None, return_trace: bool) -> OpticalSignal | TransmissionTrace:
         shaped_i, shaped_q = self.pulse_shaper.shape(symbols)
         scaled_i, scaled_q = self.digital_scaler.scale(shaped_i, shaped_q)
         if self.predistortion:
@@ -239,7 +251,8 @@ class Transmitter:
         dac_q = self.dac.convert(pred_q)
         drive_i = self.driver_i.drive(dac_i)
         drive_q = self.driver_q.drive(dac_q)
-        carrier = self.laser.emit(self.grid)
+        if carrier is None:
+            carrier = self.laser.emit(self.grid)
         optical = self.iq_modulator.modulate(carrier, drive_i, drive_q)
         if not return_trace:
             return optical
