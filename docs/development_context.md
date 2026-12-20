@@ -8,7 +8,7 @@ Aligned dual-polarization transmission and coherent detection are implemented. E
 The initial GN/SSFM comparison includes ten-span NLI accumulation. Longer records, numerical refinement and channel-count and spacing sweeps remain open. The original single-span validation uses periodic frequency-domain RRC shaping and ideal matched-filter reception with exact CD inversion.
 
 ## Repository state
-Branch `dp-development` builds on published release `FOC_261129_2055` (commit `2ba62e71b5a3671234f5d1f034fa53ff18398f3f`). The package version still identifies the base release. The passive components and DP systems are available on this branch and are absent from that release.
+`FOC_261220_1103` (Python package `2026.12.20.1103`) adds the passive components and aligned DP systems to `FOC_261129_2055` (commit `2ba62e71b5a3671234f5d1f034fa53ff18398f3f`). The earlier tag remains available. The [installation instructions](../README.md#quick-start-for-students) cover editable installs and a pinned notebook environment.
 
 ## Implemented versus pending
 - Core: OpticalSignal is a 1-D complex field in sqrt(W); JonesOpticalSignal composes two OpticalSignal objects x/y on an identical SimulationGrid, with combine/split/from_single/transform and total power |Ax|²+|Ay|². Optional absolute optical reference and relative laser offsets.
@@ -30,6 +30,7 @@ Keep the existing scalar NLSE sign convention and FFT/grid conventions. Power at
 5. Validated the [passive optics](../notebooks/components/passive_optics.ipynb), [DP transmitter](../notebooks/systems/dp_transmitter.ipynb) and [DP receiver](../notebooks/systems/dp_coherent_receiver.ipynb) notebooks with nbformat and an installed build of cf64dcd. Each ran in a separate IPython process with the Agg backend because the environment blocked Jupyter kernel sockets. All assertions passed and seven figures rendered. The 800 km dispersion-only example recovered 60,928 bits without error after edge exclusion.
 6. Re-ran the three guides after the power-budget and DSP edits. All seven figures rendered and all 933 regression tests passed. The transmitter example uses an external EDFA with 5 dB noise figure after the PBC. A common 9.67 dB gain raises the signal from −11.67 to −2 dBm while preserving the X/Y ratio. The model separately reports 116.16 nW of ASE across both axes in 32 GHz.
 7. The three DP guides use the selected Python environment and check their required FOC classes. Installation instructions live in the [README](../README.md#quick-start-for-students). On 2026-12-20, one editable installation served three separate IPython processes. All three notebooks passed nbformat validation, all assertions ran successfully, seven figures rendered with Agg and all 933 regression tests passed.
+8. Release validation for `FOC_261220_1103` used a wheel installed in a fresh Python 3.12 environment. The installed package reported `2026.12.20.1103`. All 933 tests passed and the three DP guides ran in separate IPython processes with seven figures rendered.
 
 ## References and navigation
 - Poggiolini (2012), The GN Model of Non-Linear Propagation in Uncompensated Coherent Optical Systems, JLT 30(24), DOI: 10.1109/JLT.2012.2217729.

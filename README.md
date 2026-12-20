@@ -4,9 +4,9 @@
 
 **FOC — Fiber-Optic Communications Simulator**, a reusable Python library for educational and scientific studies of optical-communication systems.
 
-**Project status (December 2026).** FOC is an actively developed educational simulator. The `main` branch is the integration branch; published release tags provide reproducible snapshots. The base release `FOC_261129_2055` (package version `2026.11.29.2055`) adds nonlinear fiber propagation and incoherent Gaussian Noise (IGN) analysis to the DSP capabilities of `FOC_261128_2018`: chromatic-dispersion propagation and FIR compensation, matched filtering, reference-aided decision optimization, frequency-offset recovery and carrier-phase recovery. Pin a published, tested release for reproducible notebooks rather than installing a moving development branch.
+**FOC_261220_1103 · Python package `2026.12.20.1103`.** This release adds aligned dual-polarization (DP) transmission and coherent detection. It retains the existing single-polarization interfaces and the nonlinear fiber and GN models from [FOC_261129_2055](https://github.com/joangene/FOC/releases/tag/FOC_261129_2055). Use the release tag for reproducible simulations.
 
-**Aligned dual polarization on `dp-development`.** [DPTransmitter and DPCoherentReceiver](docs/reference.md#aligned-dual-polarization-systems) share carrier and LO fields across two SP paths. Use `acquire()` for waveform DSP before sampling. The new classes require this branch or a commit that includes them. The base release tag is unchanged.
+**Aligned dual polarization.** [DPTransmitter and DPCoherentReceiver](docs/reference.md#aligned-dual-polarization-systems) use a shared laser at the transmitter and a shared local oscillator at the receiver. The optical splitter, polarization beam combiner and polarization beam splitter are available as separate components. Use `acquire()` for waveform DSP before sampling. The examples assume aligned axes and known timing. Polarization tracking, PMD and adaptive MIMO are outside the model.
 
 Work through [passive optics](notebooks/components/passive_optics.ipynb), [DP transmission](notebooks/systems/dp_transmitter.ipynb) and [DP coherent detection](notebooks/systems/dp_coherent_receiver.ipynb) in order. Each notebook can also run independently.
 
@@ -26,7 +26,7 @@ Work through [passive optics](notebooks/components/passive_optics.ipynb), [DP tr
 
 ## Quick start for students
 
-Install FOC once per Python environment and select that environment as the kernel for every notebook you want to run. The [DP guides](notebooks/README.md) require the passive optics and dual-polarization systems from [revision cf64dcd](https://github.com/joangene/FOC/commit/cf64dcdd942256d2352904d25de68c300a68e3b4) or a later revision containing those features. The base release and this development revision both report version `2026.11.29.2055`.
+Install FOC once per Python environment and select that environment as the kernel for each notebook. The three [DP guides](notebooks/README.md) use `FOC_261220_1103`. If you are updating an editable installation from an earlier release, repeat the install command below to refresh the version metadata, then restart the kernel.
 
 For a persistent installation, follow the local steps below. For a temporary notebook environment, see [Google Colab](#google-colab).
 
@@ -36,7 +36,7 @@ Use Python 3.10 or newer. The editable install includes NumPy, Matplotlib, Jupyt
 
 ### Step 1 — Install FOC
 
-1. Use a Git checkout or extract a ZIP of the desired revision. For the DP guides, use `dp-development`.
+1. Use a Git checkout or extract a ZIP of the desired revision. For the DP guides, use `FOC_261220_1103`.
 2. Open the **FOC folder** in VS Code (`File > Open Folder`). You should see `pyproject.toml` and this `README.md` at its root.
 3. Open a terminal (`Terminal > New Terminal`). Make sure the terminal is in that same folder.
 4. Run **this command**:
@@ -54,10 +54,10 @@ Use Python 3.10 or newer. The editable install includes NumPy, Matplotlib, Jupyt
 Run:
 
 ```bash
-python -c "import foc; print(foc.__file__)"
+python -c "import foc; from importlib.metadata import version; print(version('foc-simulator')); print(foc.__file__)"
 ```
 
-The path should point to the FOC source folder you selected. For the DP guides, verify that your environment can import the new classes.
+This release prints `2026.12.20.1103` followed by the path to the FOC source folder you selected. For the DP guides, verify that your environment can import the new classes.
 
 ```bash
 python -c "from foc import OpticalSplitter, DPTransmitter, DPCoherentReceiver"
@@ -98,7 +98,7 @@ We recommend keeping your own notebooks, generated figures, and results in a **s
 In a fresh runtime, run this command in a separate setup cell before the first import. It installs the FOC revision used to validate the three DP guides. NumPy is a dependency of FOC.
 
 ```python
-%pip install "git+https://github.com/joangene/FOC.git@cf64dcdd942256d2352904d25de68c300a68e3b4" matplotlib
+%pip install "git+https://github.com/joangene/FOC.git@FOC_261220_1103" matplotlib
 ```
 
 Repeat the setup only when you start a new environment that lacks these packages. If you already imported another FOC revision, restart the kernel before running the guide.
