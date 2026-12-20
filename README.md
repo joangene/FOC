@@ -26,14 +26,18 @@ Work through [passive optics](notebooks/components/passive_optics.ipynb), [DP tr
 
 ## Quick start for students
 
-The steps below cover **local installation**. The three [DP guides](notebooks/README.md) also offer a Colab setup cell pinned to the development code. The published teaching release is unchanged.
+Install FOC once per Python environment and select that environment as the kernel for every notebook you want to run. The [DP guides](notebooks/README.md) require the passive optics and dual-polarization systems from [revision cf64dcd](https://github.com/joangene/FOC/commit/cf64dcdd942256d2352904d25de68c300a68e3b4) or a later revision containing those features. The base release and this development revision both report version `2026.11.29.2055`.
 
-**Requirements:** Python 3.10 or newer, VS Code (recommended) with the Python and Jupyter extensions, and internet access for the first installation. FOC installs NumPy, Matplotlib, JupyterLab and the other notebook dependencies automatically with the command below.
+For a persistent installation, follow the local steps below. For a temporary notebook environment, see [Google Colab](#google-colab).
+
+### Local installation
+
+Use Python 3.10 or newer. The editable install includes NumPy, Matplotlib, JupyterLab and the test dependencies. The steps below use VS Code with the Python and Jupyter extensions.
 
 ### Step 1 — Install FOC
 
-1. Extract the provided FOC ZIP file to a folder of your choice.
-2. Open the extracted **FOC folder** in VS Code (`File > Open Folder`). You should see `pyproject.toml` and this `README.md` at its root.
+1. Use a Git checkout or extract a ZIP of the desired revision. For the DP guides, use `dp-development`.
+2. Open the **FOC folder** in VS Code (`File > Open Folder`). You should see `pyproject.toml` and this `README.md` at its root.
 3. Open a terminal (`Terminal > New Terminal`). Make sure the terminal is in that same folder.
 4. Run **this command**:
 
@@ -53,7 +57,13 @@ Run:
 python -c "import foc; print(foc.__file__)"
 ```
 
-The command should print the location of FOC's Python package, without errors. You can optionally run the repository tests:
+The path should point to the FOC source folder you selected. For the DP guides, verify that your environment can import the new classes.
+
+```bash
+python -c "from foc import OpticalSplitter, DPTransmitter, DPCoherentReceiver"
+```
+
+To run the optional regression tests, use the same terminal.
 
 ```bash
 python -m pytest -q
@@ -83,7 +93,15 @@ We recommend keeping your own notebooks, generated figures, and results in a **s
 - **Notebook works in FOC but not in your assignment folder:** the two notebooks probably use different Python kernels. Use the same environment in both.
 - **Changes to a component do not appear:** restart the Jupyter kernel and rerun the cells.
 
-You only need to install the package once per Python environment. You do **not** need to rerun the installation every time you open VS Code.
+### Google Colab
+
+In a fresh runtime, run this command in a separate setup cell before the first import. It installs the FOC revision used to validate the three DP guides. NumPy is a dependency of FOC.
+
+```python
+%pip install "git+https://github.com/joangene/FOC.git@cf64dcdd942256d2352904d25de68c300a68e3b4" matplotlib
+```
+
+Repeat the setup only when you start a new environment that lacks these packages. If you already imported another FOC revision, restart the kernel before running the guide.
 
 ## First optical transmitter simulation
 

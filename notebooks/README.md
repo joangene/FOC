@@ -1,10 +1,6 @@
 # FOC notebooks
 
-**These are executable model explanations, not assignments.** Read the model, inspect the equations and limitations, then run cells and vary parameters. Install FOC first from the repository root with `python -m pip install -e ".[notebooks,dev]"`.
-
-### Run the DP guides in Colab
-
-Open [passive optics](https://colab.research.google.com/github/joangene/FOC/blob/dp-development/notebooks/components/passive_optics.ipynb), [DP transmission](https://colab.research.google.com/github/joangene/FOC/blob/dp-development/notebooks/systems/dp_transmitter.ipynb) or [DP reception](https://colab.research.google.com/github/joangene/FOC/blob/dp-development/notebooks/systems/dp_coherent_receiver.ipynb) and select **Run all** in a fresh runtime. Each guide installs the same pinned FOC revision in Colab. Local notebooks use your installed package.
+**These are executable model explanations, not assignments.** Read the model, inspect the equations and limitations, then run cells and vary parameters. Follow the [installation instructions](../README.md#quick-start-for-students) once per Python environment. Select that environment as the kernel for each notebook.
 
 ## Foundations
 
